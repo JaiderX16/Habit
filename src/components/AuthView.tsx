@@ -94,47 +94,41 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f1f3f9] dark:bg-[#070709] text-neutral-900 dark:text-white flex items-center justify-center p-4 relative overflow-hidden font-sans antialiased transition-colors duration-200">
-      {/* Fondo con iluminación ambiental */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[650px] h-[350px] bg-indigo-500/15 dark:bg-indigo-500/10 blur-[140px] rounded-full" />
-        <div className="absolute bottom-10 right-10 w-[450px] h-[350px] bg-orange-400/10 dark:bg-orange-500/5 blur-[140px] rounded-full" />
-      </div>
-
-      {/* Botón flotante para Theme Toggle */}
+    <div className="min-h-screen bg-[#c8c8cd] dark:bg-[#0a0a0c] text-neutral-900 dark:text-white flex items-center justify-center p-4 relative font-sans antialiased transition-colors duration-200">
+      {/* Botón flotante para Theme Toggle (Memoria Spot UI pill-btn) */}
       <div className="absolute top-6 right-6 z-20">
         <button
           onClick={toggleTheme}
-          title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          className="p-2.5 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 transition-all flex items-center justify-center text-neutral-700 dark:text-neutral-200 shadow-sm"
+          title={theme === 'dark' ? 'Cambiar a modo claro (Pearl Frost)' : 'Cambiar a modo oscuro (Smoke Glass)'}
+          className="pill-btn glass"
         >
           {theme === 'dark' ? (
-            <Sun className="w-4 h-4 text-amber-400" />
+            <Sun className="w-4 h-4 text-[#FFD600]" />
           ) : (
-            <Moon className="w-4 h-4 text-indigo-600" />
+            <Moon className="w-4 h-4 text-[#1a7bfa]" />
           )}
         </button>
       </div>
 
-      <div className="relative z-10 w-full max-w-md p-[24px] sm:p-[28px] rounded-[36px] glass-strong shadow-2xl space-y-6">
+      <div className="relative z-10 w-full max-w-md p-[24px] sm:p-[28px] rounded-[36px] glass-strong space-y-6">
         {/* Header con marca */}
         <div className="flex flex-col items-center text-center space-y-3">
-          <div className="w-12 h-12 rounded-[16px] bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white flex items-center justify-center shadow-[0_0_25px_rgba(99,102,241,0.35)]">
+          <div className="w-12 h-12 rounded-[16px] bg-[#1a7bfa] text-white flex items-center justify-center shadow-sm">
             <Layers className="w-6 h-6 stroke-[2.2]" />
           </div>
           <div>
             <div className="flex items-center justify-center gap-2">
-              <span className="text-[11px] uppercase tracking-[0.24em] text-indigo-600 dark:text-indigo-400 font-bold">
+              <span className="text-[10px] uppercase tracking-[0.24em] text-[#1a7bfa] font-bold">
                 HABITS // OS
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#1a7bfa]/10 text-[#1a7bfa] border border-[#1a7bfa]/20">
                 Memoria Spot UI
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 dark:text-white mt-1">
               {isSignUp ? 'Crear Cuenta' : 'Iniciar Sesión'}
             </h1>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+            <p className="text-xs text-neutral-600 dark:text-white/70 mt-1">
               {isSignUp
                 ? 'Empieza tu arquitectura de hábitos sincronizada en la nube'
                 : 'Accede a tus hábitos y registros personales'}
@@ -142,8 +136,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           </div>
         </div>
 
-        {/* Selector de modo (Pills) */}
-        <div className="p-1 rounded-full bg-black/5 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 flex">
+        {/* Selector de modo (Pills concéntricos) */}
+        <div className="p-1 rounded-full bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.06] dark:border-white/[0.14] flex">
           <button
             type="button"
             onClick={() => {
@@ -153,8 +147,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
             }}
             className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all ${
               !isSignUp
-                ? 'bg-white dark:bg-white text-black shadow-sm'
-                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                ? 'bg-[#1a7bfa] text-white shadow-sm'
+                : 'text-neutral-700 dark:text-white/70 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
             Iniciar Sesión
@@ -168,25 +162,25 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
             }}
             className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all ${
               isSignUp
-                ? 'bg-white dark:bg-white text-black shadow-sm'
-                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                ? 'bg-[#1a7bfa] text-white shadow-sm'
+                : 'text-neutral-700 dark:text-white/70 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
             Registrarse
           </button>
         </div>
 
-        {/* Alertas */}
+        {/* Alertas con paleta oficial */}
         {errorMsg && (
-          <div className="p-3.5 rounded-[16px] bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
+          <div className="p-3.5 rounded-[16px] bg-[#FF383C]/10 dark:bg-[#FF4245]/15 border border-[#FF383C]/30 text-[#FF383C] dark:text-[#FF4245] text-xs flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#FF383C] dark:text-[#FF4245]" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="p-3.5 rounded-[16px] bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500" />
+          <div className="p-3.5 rounded-[16px] bg-[#34C759]/10 dark:bg-[#30D158]/15 border border-[#34C759]/30 text-[#34C759] dark:text-[#30D158] text-xs flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#34C759] dark:text-[#30D158]" />
             <span>{successMsg}</span>
           </div>
         )}
@@ -196,27 +190,27 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           type="button"
           disabled={loading || googleLoading}
           onClick={handleGoogleSignIn}
-          className="w-full py-2.5 px-4 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-neutral-800 dark:text-white border border-black/10 dark:border-white/15 font-semibold text-xs transition-all flex items-center justify-center gap-3 disabled:opacity-50 active:scale-[0.98]"
+          className="w-full py-2.5 px-4 rounded-full glass hover:bg-black/[0.06] dark:hover:bg-white/[0.1] text-neutral-800 dark:text-white font-semibold text-xs transition-all flex items-center justify-center gap-3 disabled:opacity-50 active:scale-[0.98]"
         >
           {googleLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
+            <Loader2 className="w-4 h-4 animate-spin text-[#1a7bfa]" />
           ) : (
             <>
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                 <path
-                  fill="#EA4335"
+                  fill="#FF383C"
                   d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"
                 />
                 <path
-                  fill="#4285F4"
+                  fill="#1a7bfa"
                   d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5.1 3.7-8.9z"
                 />
                 <path
-                  fill="#FBBC05"
+                  fill="#FFCC00"
                   d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12 0 14.5s.7 4.8 1.9 7.2l3.7-2.9c-.2-.7-.4-1.5-.4-2.3z"
                 />
                 <path
-                  fill="#34A853"
+                  fill="#34C759"
                   d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2-6.4-4.8L1.9 16.9C3.7 20.6 7.5 23.5 12 23.5z"
                 />
               </svg>
@@ -227,8 +221,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
 
         {/* Separador */}
         <div className="relative flex items-center justify-center my-2">
-          <div className="border-t border-black/10 dark:border-white/10 w-full" />
-          <span className="bg-[#f8f9fc] dark:bg-[#14141a] px-3 text-[10px] text-neutral-500 uppercase tracking-widest relative">
+          <div className="border-t border-black/[0.07] dark:border-white/[0.14] w-full" />
+          <span className="bg-[#c8c8cd] dark:bg-[#1e1e20] px-3 text-[10px] text-neutral-500 uppercase tracking-widest relative font-mono">
             o con correo
           </span>
         </div>
@@ -236,35 +230,35 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
         {/* Formulario */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 block ml-1">
+            <label className="text-[11px] font-semibold uppercase tracking-wider text-neutral-700 dark:text-white/70 block ml-1">
               Correo Electrónico
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tu@correo.com"
-                className="w-full pl-10 pr-4 py-2.5 rounded-[16px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 text-neutral-900 dark:text-white placeholder-neutral-400 text-sm focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 rounded-[16px] bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.08] dark:border-white/[0.14] text-neutral-900 dark:text-white placeholder:text-neutral-500 text-sm focus:outline-none focus:border-[#1a7bfa] transition-colors"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 block ml-1">
+            <label className="text-[11px] font-semibold uppercase tracking-wider text-neutral-700 dark:text-white/70 block ml-1">
               Contraseña
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 rounded-[16px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 text-neutral-900 dark:text-white placeholder-neutral-400 text-sm focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 rounded-[16px] bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.08] dark:border-white/[0.14] text-neutral-900 dark:text-white placeholder:text-neutral-500 text-sm focus:outline-none focus:border-[#1a7bfa] transition-colors"
               />
             </div>
           </div>
@@ -272,7 +266,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-xs tracking-wide uppercase hover:brightness-110 transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-[0_0_20px_rgba(99,102,241,0.35)] mt-2 active:scale-[0.98]"
+            className="w-full py-3 rounded-full bg-[#1a7bfa] text-white font-semibold text-xs tracking-wider uppercase hover:opacity-90 transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] shadow-sm mt-2"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin text-white" />

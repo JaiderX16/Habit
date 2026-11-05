@@ -34,14 +34,30 @@ import {
   Sun,
   Moon,
   Zap,
-  ArrowUpRight,
-  ArrowDownRight,
-  Percent,
   CheckCheck
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { AuthView } from './components/AuthView';
 import { useTheme } from './lib/use-theme';
+
+// ============================================================================
+// PALETA OFICIAL (Apple / SwiftUI System Palette + Custom #1a7bfa)
+// ============================================================================
+const PALETTE = {
+  accent: '#1a7bfa',
+  red: { light: '#FF383C', dark: '#FF4245' },
+  orange: { light: '#FF8D28', dark: '#FF9230' },
+  yellow: { light: '#FFCC00', dark: '#FFD600' },
+  green: { light: '#34C759', dark: '#30D158' },
+  mint: { light: '#00C8B3', dark: '#00DAC3' },
+  teal: { light: '#00C3D0', dark: '#00D2E0' },
+  cyan: { light: '#00C0E8', dark: '#3CD3FE' },
+  blue: { light: '#0088FF', dark: '#0091FF', custom: '#1a7bfa' },
+  indigo: { light: '#6155F5', dark: '#6D7CFF' },
+  purple: { light: '#CB30E0', dark: '#DB34F2' },
+  pink: { light: '#FF2D55', dark: '#FF375F' },
+  brown: { light: '#AC7F5E', dark: '#B78A66' }
+};
 
 // ============================================================================
 // UTILIDADES DE FECHAS
@@ -83,63 +99,63 @@ const ICON_MAP: Record<string, any> = {
   Zap
 };
 
-// Paleta de señales y acentos Memoria Spot UI por categoría
+// Categorías mapeadas con la paleta estricta del usuario
 const CATEGORY_STYLES: Record<
   string,
-  { bg: string; text: string; border: string; glow: string; dot: string; iconBg: string }
+  { bg: string; text: string; border: string; dot: string; iconBg: string; hex: string }
 > = {
   'Salud Física': {
-    bg: 'bg-emerald-500/10 dark:bg-emerald-500/15',
-    text: 'text-emerald-700 dark:text-emerald-300',
-    border: 'border-emerald-500/30',
-    glow: 'rgba(16, 185, 129, 0.4)',
-    dot: 'bg-emerald-500',
-    iconBg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+    bg: 'bg-[#34C759]/10 dark:bg-[#30D158]/15',
+    text: 'text-[#1e7e34] dark:text-[#30D158]',
+    border: 'border-[#34C759]/30 dark:border-[#30D158]/30',
+    dot: 'bg-[#34C759] dark:bg-[#30D158]',
+    iconBg: 'bg-[#34C759]/15 text-[#1e7e34] dark:text-[#30D158]',
+    hex: '#34C759'
   },
   Mente: {
-    bg: 'bg-indigo-500/10 dark:bg-indigo-500/15',
-    text: 'text-indigo-700 dark:text-indigo-300',
-    border: 'border-indigo-500/30',
-    glow: 'rgba(99, 102, 241, 0.4)',
-    dot: 'bg-indigo-500',
-    iconBg: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300'
+    bg: 'bg-[#6155F5]/10 dark:bg-[#6D7CFF]/15',
+    text: 'text-[#4e42e0] dark:text-[#6D7CFF]',
+    border: 'border-[#6155F5]/30 dark:border-[#6D7CFF]/30',
+    dot: 'bg-[#6155F5] dark:bg-[#6D7CFF]',
+    iconBg: 'bg-[#6155F5]/15 text-[#4e42e0] dark:text-[#6D7CFF]',
+    hex: '#6155F5'
   },
   Enfoque: {
-    bg: 'bg-sky-500/10 dark:bg-sky-500/15',
-    text: 'text-sky-700 dark:text-sky-300',
-    border: 'border-sky-500/30',
-    glow: 'rgba(14, 165, 233, 0.4)',
-    dot: 'bg-sky-500',
-    iconBg: 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
+    bg: 'bg-[#1a7bfa]/10 dark:bg-[#0091FF]/15',
+    text: 'text-[#1565c0] dark:text-[#0091FF]',
+    border: 'border-[#1a7bfa]/30 dark:border-[#0091FF]/30',
+    dot: 'bg-[#1a7bfa] dark:bg-[#0091FF]',
+    iconBg: 'bg-[#1a7bfa]/15 text-[#1565c0] dark:text-[#0091FF]',
+    hex: '#1a7bfa'
   },
   Vitalidad: {
-    bg: 'bg-amber-500/10 dark:bg-amber-500/15',
-    text: 'text-amber-700 dark:text-amber-300',
-    border: 'border-amber-500/30',
-    glow: 'rgba(245, 158, 11, 0.4)',
-    dot: 'bg-amber-500',
-    iconBg: 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+    bg: 'bg-[#FF8D28]/10 dark:bg-[#FF9230]/15',
+    text: 'text-[#c55300] dark:text-[#FF9230]',
+    border: 'border-[#FF8D28]/30 dark:border-[#FF9230]/30',
+    dot: 'bg-[#FF8D28] dark:bg-[#FF9230]',
+    iconBg: 'bg-[#FF8D28]/15 text-[#c55300] dark:text-[#FF9230]',
+    hex: '#FF8D28'
   },
   Descanso: {
-    bg: 'bg-purple-500/10 dark:bg-purple-500/15',
-    text: 'text-purple-700 dark:text-purple-300',
-    border: 'border-purple-500/30',
-    glow: 'rgba(168, 85, 247, 0.4)',
-    dot: 'bg-purple-500',
-    iconBg: 'bg-purple-500/15 text-purple-600 dark:text-purple-300'
+    bg: 'bg-[#CB30E0]/10 dark:bg-[#DB34F2]/15',
+    text: 'text-[#991ea8] dark:text-[#DB34F2]',
+    border: 'border-[#CB30E0]/30 dark:border-[#DB34F2]/30',
+    dot: 'bg-[#CB30E0] dark:bg-[#DB34F2]',
+    iconBg: 'bg-[#CB30E0]/15 text-[#991ea8] dark:text-[#DB34F2]',
+    hex: '#CB30E0'
   },
   General: {
-    bg: 'bg-slate-500/10 dark:bg-slate-500/15',
-    text: 'text-slate-700 dark:text-slate-300',
-    border: 'border-slate-500/30',
-    glow: 'rgba(148, 163, 184, 0.4)',
-    dot: 'bg-slate-500',
-    iconBg: 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+    bg: 'bg-[#00C3D0]/10 dark:bg-[#00D2E0]/15',
+    text: 'text-[#008198] dark:text-[#00D2E0]',
+    border: 'border-[#00C3D0]/30 dark:border-[#00D2E0]/30',
+    dot: 'bg-[#00C3D0] dark:bg-[#00D2E0]',
+    iconBg: 'bg-[#00C3D0]/15 text-[#008198] dark:text-[#00D2E0]',
+    hex: '#00C3D0'
   }
 };
 
 // ============================================================================
-// HELPERS ROBUSTOS PARA SUPABASE (Compatible con o sin columna user_id en BD)
+// HELPERS SUPABASE (Local-First + Nube)
 // ============================================================================
 
 async function syncHabitToSupabase(habit: any, userId?: string): Promise<boolean> {
@@ -187,20 +203,18 @@ async function syncLogToSupabase(habitId: string, dateKey: string, completed: bo
 }
 
 // ============================================================================
-// COMPONENTE: INDICADOR CIRCULAR DE PROGRESO (Memoria Spot UI Ring Gauge)
+// COMPONENTE: INDICADOR CIRCULAR (Sin neón, con color de sistema #1a7bfa)
 // ============================================================================
 function CircularProgressRing({
   pct,
-  size = 110,
-  strokeWidth = 10,
-  color1 = '#6366f1',
-  color2 = '#a855f7'
+  size = 104,
+  strokeWidth = 8,
+  strokeColor = '#1a7bfa'
 }: {
   pct: number;
   size?: number;
   strokeWidth?: number;
-  color1?: string;
-  color2?: string;
+  strokeColor?: string;
 }) {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -209,13 +223,6 @@ function CircularProgressRing({
   return (
     <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="rotate-[-90deg]">
-        <defs>
-          <linearGradient id="ringGaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={color1} />
-            <stop offset="100%" stopColor={color2} />
-          </linearGradient>
-        </defs>
-        {/* Track de fondo */}
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -223,14 +230,13 @@ function CircularProgressRing({
           stroke="currentColor"
           strokeWidth={strokeWidth}
           fill="transparent"
-          className="text-black/5 dark:text-white/10"
+          className="text-black/[0.08] dark:text-white/[0.12]"
         />
-        {/* Anillo de progreso activo */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="url(#ringGaugeGrad)"
+          stroke={strokeColor}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
@@ -240,10 +246,10 @@ function CircularProgressRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-xl font-black tracking-tight text-neutral-900 dark:text-white font-mono">
+        <span className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white font-mono tabular-nums">
           {pct}%
         </span>
-        <span className="text-[9px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+        <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-white/60">
           Tasa
         </span>
       </div>
@@ -252,7 +258,7 @@ function CircularProgressRing({
 }
 
 // ============================================================================
-// SCRIPT SQL DE SCHEMA PARA SUPABASE
+// ESQUEMA SQL
 // ============================================================================
 const SUPABASE_SCHEMA_SQL = `-- 1. Tabla de Hábitos
 create table if not exists public.habits (
@@ -265,7 +271,6 @@ create table if not exists public.habits (
   created_at timestamptz default now()
 );
 
--- Asegurar columna user_id si la tabla ya existía
 alter table public.habits add column if not exists user_id uuid references auth.users(id) on delete cascade default auth.uid();
 
 -- 2. Tabla de Registros Diarios
@@ -279,16 +284,13 @@ create table if not exists public.habit_logs (
   unique(habit_id, date_key)
 );
 
--- Asegurar columna user_id si la tabla ya existía
 alter table public.habit_logs add column if not exists user_id uuid references auth.users(id) on delete cascade default auth.uid();
 
 -- 3. Habilitar Seguridad por Filas (RLS)
 alter table public.habits enable row level security;
 alter table public.habit_logs enable row level security;
 
--- 4. Políticas de acceso: cada usuario gestiona solo sus propios datos
-drop policy if exists "Permitir acceso total a hábitos" on public.habits;
-drop policy if exists "Permitir acceso total a registros" on public.habit_logs;
+-- 4. Políticas de acceso
 drop policy if exists "Usuarios gestionan sus propios hábitos" on public.habits;
 drop policy if exists "Usuarios gestionan sus propios registros" on public.habit_logs;
 
@@ -307,14 +309,12 @@ create policy "Usuarios gestionan sus propios registros"
 // ============================================================================
 
 export default function App() {
-  // Tema (Memoria Spot UI: Pearl Frost / Smoke Glass)
   const { theme, toggleTheme } = useTheme();
 
   // Estado de Autenticación
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  // Escuchar sesión de Supabase Auth
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setCurrentUser(session?.user ?? null);
@@ -333,7 +333,7 @@ export default function App() {
     };
   }, []);
 
-  // Carga inmediata de estado desde localStorage (Local-First: nunca se borra al recargar)
+  // Carga Local-First inmediata desde localStorage
   const [habits, setHabits] = useState<any[]>(() => {
     try {
       const saved = localStorage.getItem('mono_habits_v2') || localStorage.getItem('mono_habits_v1');
@@ -342,7 +342,7 @@ export default function App() {
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch (e) {
-      console.error('Error al precargar hábitos locales:', e);
+      console.error(e);
     }
     return [];
   });
@@ -355,25 +355,19 @@ export default function App() {
         if (parsed && typeof parsed === 'object') return parsed;
       }
     } catch (e) {
-      console.error('Error al precargar logs locales:', e);
+      console.error(e);
     }
     return {};
   });
 
-  // Bandera de sincronización inicial completa para no sobrescribir antes de tiempo
   const [isStorageReady, setIsStorageReady] = useState(false);
 
-  // Fecha seleccionada para el registro diario
   const todayKey = useMemo(() => formatDateKey(new Date()), []);
   const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
 
-  // Período de análisis activo: 'week' | 'month' | 'year'
   const [period, setPeriod] = useState<'week' | 'month' | 'year'>('week');
-
-  // Filtro de hábito específico en analíticas ('all' o habit.id)
   const [analyticsHabitFilter, setAnalyticsHabitFilter] = useState('all');
 
-  // Modales y UI interactiva
   const [showNewHabitModal, setShowNewHabitModal] = useState(false);
   const [showSupabaseModal, setShowSupabaseModal] = useState(false);
   const [showGeometryGuide, setShowGeometryGuide] = useState(false);
@@ -383,11 +377,10 @@ export default function App() {
   const [copiedSql, setCopiedSql] = useState(false);
   const [hoveredDayInfo, setHoveredDayInfo] = useState<any>(null);
 
-  // Estado de conexión y sincronización con Supabase
   const [supabaseConnected, setSupabaseConnected] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // Cargar caché específico del usuario cuando currentUser esté listo
+  // Cargar caché del usuario
   useEffect(() => {
     if (!currentUser) return;
     try {
@@ -395,24 +388,20 @@ export default function App() {
       const userLogsStr = localStorage.getItem(`mono_habit_logs_${currentUser.id}`);
       if (userHabitsStr) {
         const parsed = JSON.parse(userHabitsStr);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setHabits(parsed);
-        }
+        if (Array.isArray(parsed) && parsed.length > 0) setHabits(parsed);
       }
       if (userLogsStr) {
         const parsed = JSON.parse(userLogsStr);
-        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
-          setLogs(parsed);
-        }
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) setLogs(parsed);
       }
     } catch (e) {
-      console.error('Error cargando caché de usuario:', e);
+      console.error(e);
     } finally {
       setIsStorageReady(true);
     }
   }, [currentUser]);
 
-  // Sincronización con Supabase para el usuario autenticado (Auto-heal bidireccional)
+  // Sincronización con Supabase (Auto-heal bidireccional)
   useEffect(() => {
     if (!currentUser) return;
 
@@ -420,7 +409,6 @@ export default function App() {
     async function syncWithSupabase() {
       setIsSyncing(true);
       try {
-        // 1. Obtener hábitos remotos
         const { data: remoteHabits, error: hErr } = await supabase
           .from('habits')
           .select('*')
@@ -445,19 +433,15 @@ export default function App() {
               localStorage.setItem('mono_habits_v2', JSON.stringify(loadedHabits));
             }
           } else {
-            // Si la base de datos remota está vacía pero localmente hay hábitos, subirlos
             setHabits((currentLocal) => {
               if (currentLocal.length > 0) {
-                currentLocal.forEach((h) => {
-                  syncHabitToSupabase(h, currentUser.id);
-                });
+                currentLocal.forEach((h) => syncHabitToSupabase(h, currentUser.id));
               }
               return currentLocal;
             });
           }
         }
 
-        // 2. Obtener logs remotos
         const { data: remoteLogs, error: lErr } = await supabase
           .from('habit_logs')
           .select('habit_id, date_key, completed');
@@ -466,9 +450,7 @@ export default function App() {
           if (remoteLogs.length > 0) {
             const mappedLogs: Record<string, Record<string, boolean>> = {};
             remoteLogs.forEach((row: any) => {
-              if (!mappedLogs[row.date_key]) {
-                mappedLogs[row.date_key] = {};
-              }
+              if (!mappedLogs[row.date_key]) mappedLogs[row.date_key] = {};
               mappedLogs[row.date_key][row.habit_id] = row.completed;
             });
             if (isMounted) {
@@ -480,7 +462,6 @@ export default function App() {
               });
             }
           } else {
-            // Si en remoto no hay logs pero localmente sí, subirlos
             setLogs((currentLogs) => {
               Object.entries(currentLogs).forEach(([dateKey, habitMap]) => {
                 Object.entries(habitMap).forEach(([habitId, completed]) => {
@@ -507,7 +488,7 @@ export default function App() {
     };
   }, [currentUser]);
 
-  // Persistencia local protegida (solo guarda si ya cargó para evitar sobrescribir con vacío)
+  // Persistencia local protegida
   useEffect(() => {
     if (!isStorageReady && habits.length === 0) return;
     try {
@@ -532,12 +513,10 @@ export default function App() {
     }
   }, [logs, currentUser, isStorageReady]);
 
-  // Listas de días precalculadas
   const last7Days = useMemo(() => getDaysArray(7), []);
   const last30Days = useMemo(() => getDaysArray(30), []);
   const last365Days = useMemo(() => getDaysArray(365), []);
 
-  // Alternar estado de un hábito en una fecha específica (Persistencia inmediata local + nube)
   const toggleHabit = (habitId: string, dateKey = selectedDateKey) => {
     let nextVal = false;
     setLogs((prev) => {
@@ -566,7 +545,6 @@ export default function App() {
     });
   };
 
-  // Marcar todos los hábitos del día seleccionado
   const markAllForSelectedDate = () => {
     if (habits.length === 0) return;
     const dayRecord = logs[selectedDateKey] || {};
@@ -601,7 +579,6 @@ export default function App() {
     });
   };
 
-  // Crear nuevo hábito (Guardado instantáneo en local + sincronización en segundo plano)
   const handleAddHabit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newHabitTitle.trim()) return;
@@ -635,7 +612,6 @@ export default function App() {
     });
   };
 
-  // Eliminar hábito
   const handleDeleteHabit = (id: string) => {
     setHabits((prev) => {
       const updated = prev.filter((h) => h.id !== id);
@@ -663,7 +639,6 @@ export default function App() {
       });
   };
 
-  // Calcular racha actual de un hábito individual
   const getHabitStreak = (habitId: string) => {
     let streak = 0;
     const today = new Date();
@@ -683,7 +658,6 @@ export default function App() {
     return streak;
   };
 
-  // Calcular porcentaje de cumplimiento para una fecha dada
   const getDayCompletion = (dateKey: string, filterHabitId = 'all') => {
     const targetHabits =
       filterHabitId === 'all' ? habits : habits.filter((h) => h.id === filterHabitId);
@@ -703,9 +677,6 @@ export default function App() {
     };
   };
 
-  // ============================================================================
-  // MOTOR DE MÉTRICAS Y RETROALIMENTACIÓN (SEMANA / MES / AÑO)
-  // ============================================================================
   const analytics = useMemo(() => {
     const computeRangeStats = (daysArray: any[]) => {
       let totalPossible = 0;
@@ -726,7 +697,6 @@ export default function App() {
       const overallPct =
         totalPossible > 0 ? Math.round((totalCompleted / totalPossible) * 100) : 0;
 
-      // Desempeño por hábito en este periodo
       const habitBreakdown = habits
         .map((h) => {
           let doneCount = 0;
@@ -759,12 +729,10 @@ export default function App() {
     const monthStats = computeRangeStats(last30Days);
     const yearStats = computeRangeStats(last365Days);
 
-    // Comparativa con los 7 días previos a la última semana
     const prev7Days = getDaysArray(14).slice(0, 7);
     const prevWeekStats = computeRangeStats(prev7Days);
     const weekDelta = weekStats.overallPct - prevWeekStats.overallPct;
 
-    // Desglose de los 12 meses del último año
     const monthlyMap: Record<string, any> = {};
     last365Days.forEach((d) => {
       const mKey = `${d.date.getFullYear()}-${String(d.date.getMonth() + 1).padStart(2, '0')}`;
@@ -788,7 +756,6 @@ export default function App() {
         pct: m.total > 0 ? Math.round((m.completed / m.total) * 100) : 0
       }));
 
-    // Racha perfecta de días (al menos 80% de hábitos cumplidos)
     let currentGlobalStreak = 0;
     let bestGlobalStreak = 0;
     let tempStreak = 0;
@@ -830,7 +797,7 @@ export default function App() {
     };
   }, [selectedDateKey, last30Days, last365Days, logs, habits]);
 
-  // Curva Spline suave para la semana (Memoria Spot UI Pure Line Chart)
+  // Curva Spline pura sin relleno de área
   const weekSpline = useMemo(() => {
     const series = analytics.week.dailySeries;
     if (!series || series.length === 0) return { pathD: '', points: [] };
@@ -858,7 +825,6 @@ export default function App() {
     return { pathD: d, points: pts };
   }, [analytics.week.dailySeries]);
 
-  // Feedback contextual inteligente
   const activeFeedback = useMemo(() => {
     if (habits.length === 0) {
       return {
@@ -910,57 +876,35 @@ export default function App() {
     };
   }, [analytics, period, habits.length]);
 
-  // Función de estilo por intensidad con gradientes vibrantes
-  const getIntensityStyle = (pct: number) => {
-    if (pct === 0)
-      return 'bg-black/[0.04] dark:bg-white/[0.04] text-neutral-400 dark:text-neutral-500 border border-black/5 dark:border-white/5';
-    if (pct < 40)
-      return 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25';
-    if (pct < 75)
-      return 'bg-indigo-500/35 text-indigo-900 dark:text-indigo-100 border border-indigo-500/40';
-    if (pct < 100)
-      return 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold shadow-[0_0_12px_rgba(99,102,241,0.3)] border border-indigo-400';
-    return 'bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white font-bold border border-white/40 shadow-[0_0_18px_rgba(168,85,247,0.45)]';
-  };
-
-  // Pantalla de carga mientras se verifica la sesión
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#f1f3f9] dark:bg-[#070709] flex items-center justify-center text-neutral-900 dark:text-white font-sans">
-        <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+      <div className="min-h-screen bg-[#c8c8cd] dark:bg-[#0a0a0c] flex items-center justify-center text-neutral-900 dark:text-white font-sans">
+        <Loader2 className="w-8 h-8 animate-spin text-[#1a7bfa]" />
       </div>
     );
   }
 
-  // Pantalla de Login / Registro si el usuario no ha iniciado sesión
   if (!currentUser) {
     return <AuthView onSuccess={() => {}} />;
   }
 
   return (
-    <div className="min-h-screen bg-[#f1f3f9] dark:bg-[#070709] text-neutral-900 dark:text-white selection:bg-indigo-500 selection:text-white font-sans antialiased pb-20 transition-colors duration-200">
-      {/* Iluminación ambiental con acentos sutiles (Memoria Spot UI / Glass) */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-32 left-1/3 -translate-x-1/2 w-[720px] h-[390px] bg-indigo-500/15 dark:bg-indigo-500/10 blur-[140px] rounded-full" />
-        <div className="absolute top-1/2 right-10 w-[520px] h-[400px] bg-orange-400/10 dark:bg-orange-500/5 blur-[160px] rounded-full" />
-        <div className="absolute bottom-10 left-10 w-[450px] h-[350px] bg-sky-400/10 dark:bg-sky-500/5 blur-[140px] rounded-full" />
-      </div>
-
+    <div className="min-h-screen bg-[#c8c8cd] dark:bg-[#0a0a0c] text-neutral-900 dark:text-white font-sans antialiased pb-20 transition-colors duration-200">
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 space-y-6">
         {/* =====================================================================
-            HEADER SUPERIOR CON CONTROLES PILL (rounded-full)
+            HEADER SUPERIOR (Memoria Spot UI Floating HUD)
             ===================================================================== */}
-        <header className="p-[20px] rounded-[36px] glass flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-sm">
+        <header className="p-[20px] rounded-[32px] glass flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-[16px] bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white flex items-center justify-center shadow-[0_0_25px_rgba(99,102,241,0.4)] shrink-0">
-              <Layers className="w-6 h-6 stroke-[2.2]" />
+            <div className="w-11 h-11 rounded-[16px] bg-[#1a7bfa] text-white flex items-center justify-center shadow-sm shrink-0">
+              <Layers className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <span className="text-[10px] uppercase tracking-[0.22em] text-indigo-600 dark:text-indigo-400 font-bold">
+                <span className="text-[10px] uppercase tracking-[0.2em] text-[#1a7bfa] font-bold">
                   HABITS // OS
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#1a7bfa]/10 text-[#1a7bfa] border border-[#1a7bfa]/20">
                   Memoria Spot UI
                 </span>
               </div>
@@ -971,32 +915,25 @@ export default function App() {
           </div>
 
           {/* Botonera superior con Theme Toggle */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Theme Toggle (Light / Dark) */}
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Cambiar a modo claro (Pearl Frost)' : 'Cambiar a modo oscuro (Smoke Glass)'}
-              className="px-3.5 py-2 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 transition-all flex items-center gap-2 text-xs font-semibold text-neutral-700 dark:text-neutral-200"
+              className="pill-btn glass"
             >
               {theme === 'dark' ? (
-                <>
-                  <Sun className="w-4 h-4 text-amber-400" />
-                  <span className="hidden sm:inline">Modo Claro</span>
-                </>
+                <Sun className="w-4 h-4 text-[#FFD600]" />
               ) : (
-                <>
-                  <Moon className="w-4 h-4 text-indigo-600" />
-                  <span className="hidden sm:inline">Modo Oscuro</span>
-                </>
+                <Moon className="w-4 h-4 text-[#1a7bfa]" />
               )}
             </button>
 
             <button
               onClick={() => setShowGeometryGuide((prev) => !prev)}
-              className={`px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-2 border ${
+              className={`pill text-xs transition-all ${
                 showGeometryGuide
-                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-black border-transparent'
-                  : 'glass text-neutral-700 dark:text-neutral-300'
+                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-black font-semibold'
+                  : 'glass text-neutral-800 dark:text-white/85'
               }`}
             >
               <Info className="w-3.5 h-3.5" />
@@ -1005,16 +942,16 @@ export default function App() {
 
             <button
               onClick={() => setShowSupabaseModal(true)}
-              className={`px-4 py-2 rounded-full text-xs font-medium border transition-all flex items-center gap-2 ${
+              className={`pill text-xs border transition-all ${
                 supabaseConnected
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                  : 'glass text-neutral-700 dark:text-neutral-300'
+                  ? 'bg-[#34C759]/10 text-[#1e7e34] dark:text-[#30D158] border-[#34C759]/30'
+                  : 'glass text-neutral-800 dark:text-white/85'
               }`}
             >
               {isSyncing ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-400" />
               ) : supabaseConnected ? (
-                <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+                <span className="w-2 h-2 rounded-full bg-[#34C759] dark:bg-[#30D158]" />
               ) : (
                 <Database className="w-3.5 h-3.5 text-neutral-400" />
               )}
@@ -1022,8 +959,8 @@ export default function App() {
             </button>
 
             {/* Usuario autenticado y Salir */}
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full glass text-xs text-neutral-700 dark:text-neutral-300">
-              <UserIcon className="w-3.5 h-3.5 text-indigo-500" />
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full glass text-xs text-neutral-800 dark:text-white/85">
+              <UserIcon className="w-3.5 h-3.5 text-[#1a7bfa]" />
               <span className="font-mono text-[11px] max-w-[130px] truncate">{currentUser.email}</span>
             </div>
 
@@ -1035,15 +972,14 @@ export default function App() {
                 setLogs({});
               }}
               title="Cerrar sesión"
-              className="px-3.5 py-2 rounded-full text-xs font-medium glass hover:bg-red-500/10 hover:border-red-500/30 text-neutral-600 dark:text-neutral-300 hover:text-red-600 dark:hover:text-red-400 transition-all flex items-center gap-1.5"
+              className="pill-btn glass pill-btn--danger"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Salir</span>
+              <LogOut className="w-4 h-4" />
             </button>
 
             <button
               onClick={() => setShowNewHabitModal(true)}
-              className="px-5 py-2 rounded-full text-xs font-semibold bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 text-white hover:brightness-110 transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(99,102,241,0.35)] active:scale-95"
+              className="h-10 px-5 rounded-full text-xs font-semibold bg-[#1a7bfa] text-white hover:opacity-90 transition-all flex items-center gap-2 shadow-sm active:scale-95"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Nuevo Hábito</span>
@@ -1051,24 +987,24 @@ export default function App() {
           </div>
         </header>
 
-        {/* Banner de regla geométrica Memoria Spot UI */}
+        {/* Guía geométrica */}
         {showGeometryGuide && (
-          <div className="p-[20px] rounded-[36px] glass-strong border border-indigo-500/20 animate-fadeIn">
-            <div className="p-[16px] rounded-[16px] glass border border-black/5 dark:border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="p-[20px] rounded-[28px] glass-strong border border-black/[0.08] dark:border-white/[0.14] animate-fadeIn">
+            <div className="p-[16px] rounded-[16px] panel-inner flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-900 dark:text-white">
-                  <span>Sistema de Radios Concéntricos Activo</span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-500 text-white text-[10px] font-bold">
-                    outer r = inner r + padding
+                  <span>Regla Concéntrica Memoria Spot UI</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#1a7bfa] text-white text-[10px] font-bold">
+                    outer = inner + padding
                   </span>
                 </div>
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed max-w-3xl">
-                  Cada tarjeta principal aplica un padding estricto de <code className="font-mono font-bold text-indigo-600 dark:text-indigo-400">20px</code> (<code className="font-mono">p-[20px]</code>) y esquinas de <code className="font-mono font-bold text-indigo-600 dark:text-indigo-400">36px</code> (<code className="font-mono">rounded-[36px]</code>), mientras que las tarjetas internas usan <code className="font-mono">rounded-[16px]</code> (<code className="font-mono">16px + 20px = 36px</code>). Todos los botones interactivos usan formato píldora (<code className="font-mono">rounded-full</code>).
+                <p className="text-xs text-neutral-600 dark:text-white/70 leading-relaxed max-w-3xl">
+                  Superficies neutrales monocromáticas (vidrio esmerilado pearl frost / smoke glass) sin neón. Los colores de la paleta del sistema actúan exclusivamente como señales funcionales.
                 </p>
               </div>
               <button
                 onClick={() => setShowGeometryGuide(false)}
-                className="px-4 py-2 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-xs font-semibold text-neutral-800 dark:text-neutral-200 shrink-0"
+                className="pill glass font-semibold"
               >
                 Entendido
               </button>
@@ -1077,21 +1013,20 @@ export default function App() {
         )}
 
         {/* =====================================================================
-            HERO KPI ROW: 3 TARJETAS INSPIRADAS EN LA IMAGEN DE REFERENCIA
-            (Tendencia Semanal, Anillo Circular de Progreso 75%, y Racha Activa Naranja)
+            HERO KPI ROW: 3 TARJETAS CON LA PALETA OFICIAL DEL SISTEMA
             ===================================================================== */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* TARJETA 1: RITMO Y TENDENCIA COMPARATIVA */}
-          <div className="p-[20px] rounded-[36px] glass flex flex-col justify-between space-y-4">
+          {/* TARJETA 1: RITMO SEMANAL */}
+          <div className="p-[20px] rounded-[28px] glass flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase font-bold tracking-widest text-neutral-500 dark:text-neutral-400">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-white/60">
                 Ritmo Semanal
               </span>
               <div
-                className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+                className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border ${
                   analytics.week.delta >= 0
-                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
-                    : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                    ? 'bg-[#34C759]/10 text-[#1e7e34] dark:text-[#30D158] border-[#34C759]/30'
+                    : 'bg-[#FF383C]/10 text-[#c21b20] dark:text-[#FF4245] border-[#FF383C]/30'
                 }`}
               >
                 {analytics.week.delta >= 0 ? (
@@ -1110,31 +1045,31 @@ export default function App() {
 
             <div className="space-y-1">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-neutral-900 dark:text-white font-mono">
+                <span className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 dark:text-white font-mono tabular-nums">
                   {analytics.week.totalCompleted}
                 </span>
-                <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
+                <span className="text-sm font-medium text-neutral-500 dark:text-white/60">
                   / {analytics.week.totalPossible} completados
                 </span>
               </div>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400">
+              <p className="text-xs text-neutral-600 dark:text-white/70">
                 {analytics.week.perfectDays} de 7 días al 100% de cumplimiento
               </p>
             </div>
 
-            <div className="p-[10px] rounded-[14px] bg-black/5 dark:bg-white/[0.04] border border-black/5 dark:border-white/5 flex items-center justify-between text-xs">
-              <span className="text-neutral-500 dark:text-neutral-400 font-medium">Estado del ciclo</span>
-              <span className="font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+            <div className="p-[10px] rounded-[14px] panel-inner flex items-center justify-between text-xs">
+              <span className="text-neutral-500 dark:text-white/60 font-medium">Estado del ciclo</span>
+              <span className="font-semibold text-[#1a7bfa] flex items-center gap-1">
                 <Activity className="w-3 h-3" />
                 <span>{analytics.week.overallPct >= 70 ? 'Inercia Óptima' : 'En Consolidación'}</span>
               </span>
             </div>
           </div>
 
-          {/* TARJETA 2: GAUGE CIRCULAR 75% ESTILO IMAGEN DE REFERENCIA */}
-          <div className="p-[20px] rounded-[36px] glass flex items-center justify-between gap-4">
+          {/* TARJETA 2: GAUGE CIRCULAR CON #1a7bfa */}
+          <div className="p-[20px] rounded-[28px] glass flex items-center justify-between gap-4">
             <div className="space-y-2">
-              <span className="text-[10px] uppercase font-bold tracking-widest text-neutral-500 dark:text-neutral-400 block">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-white/60 block">
                 Índice de Consistencia
               </span>
               <div>
@@ -1145,56 +1080,53 @@ export default function App() {
                     ? 'Progreso Sólido'
                     : 'Construyendo Inercia'}
                 </h3>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                <p className="text-xs text-neutral-500 dark:text-white/60 mt-0.5">
                   Promedio en {period === 'week' ? '7 días' : period === 'month' ? '30 días' : '365 días'}
                 </p>
               </div>
 
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#1a7bfa]/10 text-[#1a7bfa] border border-[#1a7bfa]/20">
                 <Zap className="w-3 h-3" />
-                <span>{habits.length} hábitos en seguimiento</span>
+                <span>{habits.length} hábitos activos</span>
               </div>
             </div>
 
             <CircularProgressRing
               pct={analytics[period].overallPct}
-              size={104}
-              strokeWidth={9}
-              color1="#6366f1"
-              color2="#a855f7"
+              size={100}
+              strokeWidth={8}
+              strokeColor="#1a7bfa"
             />
           </div>
 
-          {/* TARJETA 3: RACHA ACTIVA & ENERGÍA (Acento Sunset Coral / Orange) */}
-          <div className="p-[20px] rounded-[36px] glass border border-orange-500/25 relative overflow-hidden flex flex-col justify-between space-y-4">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-orange-500/10 blur-2xl rounded-full pointer-events-none" />
-
-            <div className="flex items-center justify-between relative z-10">
-              <span className="text-[10px] uppercase font-bold tracking-widest text-orange-600 dark:text-orange-400">
+          {/* TARJETA 3: RACHA ACTIVA CON ACENTO ORANGE #FF8D28 */}
+          <div className="p-[20px] rounded-[28px] glass flex flex-col justify-between space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#FF8D28] dark:text-[#FF9230]">
                 Energía & Racha
               </span>
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-[0_0_15px_rgba(249,115,22,0.4)]">
-                <Flame className="w-4 h-4 fill-white" />
+              <div className="w-8 h-8 rounded-full bg-[#FF8D28]/15 dark:bg-[#FF9230]/20 text-[#FF8D28] dark:text-[#FF9230] flex items-center justify-center">
+                <Flame className="w-4 h-4 fill-current" />
               </div>
             </div>
 
-            <div className="space-y-1 relative z-10">
+            <div className="space-y-1">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-neutral-900 dark:text-white font-mono">
+                <span className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 dark:text-white font-mono tabular-nums">
                   {analytics.year.currentGlobalStreak}
                 </span>
-                <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
+                <span className="text-sm font-medium text-neutral-500 dark:text-white/60">
                   días seguidos (≥80%)
                 </span>
               </div>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400">
+              <p className="text-xs text-neutral-600 dark:text-white/70">
                 Récord anual histórico: <strong className="text-neutral-900 dark:text-white font-mono">{analytics.year.bestGlobalStreak} días</strong>
               </p>
             </div>
 
-            <div className="p-[10px] rounded-[14px] bg-orange-500/10 border border-orange-500/20 flex items-center justify-between text-xs relative z-10">
-              <span className="text-orange-700 dark:text-orange-300 font-medium">Cadena de disciplina</span>
-              <span className="font-bold text-orange-600 dark:text-orange-400">
+            <div className="p-[10px] rounded-[14px] bg-[#FF8D28]/10 dark:bg-[#FF9230]/15 border border-[#FF8D28]/25 flex items-center justify-between text-xs">
+              <span className="text-[#c55300] dark:text-[#FF9230] font-medium">Cadena de disciplina</span>
+              <span className="font-bold text-[#c55300] dark:text-[#FF9230]">
                 {analytics.year.currentGlobalStreak > 0 ? '¡Cadena Activa!' : 'Lista para iniciar'}
               </span>
             </div>
@@ -1202,15 +1134,14 @@ export default function App() {
         </div>
 
         {/* =====================================================================
-            GRID PRINCIPAL: IZQUIERDA (CHECK-IN DIARIO) / DERECHA (ANALYTICS & CHARTS)
+            GRID PRINCIPAL: CHECK-IN DIARIO & GRÁFICO DE LÍNEA PURA
             ===================================================================== */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* COLUMNA IZQUIERDA: REGISTRO DIARIO (5 COLUMNAS EN DESKTOP) */}
-          <section className="lg:col-span-5 p-[20px] rounded-[36px] glass space-y-4">
-            {/* Encabezado de tarjeta interna (rounded-[16px]) */}
+          {/* COLUMNA IZQUIERDA: REGISTRO DIARIO (5 cols) */}
+          <section className="lg:col-span-5 p-[20px] rounded-[32px] glass space-y-4">
             <div className="p-[16px] rounded-[16px] panel-inner flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase tracking-widest text-neutral-500 dark:text-neutral-400 block font-semibold">
+                <span className="text-[10px] uppercase tracking-widest text-neutral-500 dark:text-white/60 block font-semibold">
                   Registro Diario
                 </span>
                 <h2 className="text-lg font-bold capitalize text-neutral-900 dark:text-white mt-0.5">
@@ -1219,23 +1150,21 @@ export default function App() {
                 </h2>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-extrabold tracking-tight shadow-[0_0_15px_rgba(99,102,241,0.35)]">
-                  {selectedDayInfo.completed}/{selectedDayInfo.total} · {selectedDayInfo.pct}%
-                </div>
+              <div className="px-3 py-1.5 rounded-full bg-[#1a7bfa] text-white text-xs font-bold tracking-tight font-mono shadow-sm">
+                {selectedDayInfo.completed}/{selectedDayInfo.total} · {selectedDayInfo.pct}%
               </div>
             </div>
 
-            {/* Selector rápido de los últimos 7 días (Botones Pill rounded-full) */}
-            <div className="p-[12px] rounded-[16px] bg-black/5 dark:bg-white/[0.02] border border-black/5 dark:border-white/5">
+            {/* Selector rápido de 7 días */}
+            <div className="p-[12px] rounded-[16px] panel-inner">
               <div className="flex items-center justify-between mb-2 px-1">
-                <span className="text-[11px] text-neutral-600 dark:text-neutral-400 font-medium">
-                  Selecciona un día para marcar
+                <span className="text-[11px] text-neutral-600 dark:text-white/70 font-medium">
+                  Selecciona un día
                 </span>
                 {selectedDateKey !== todayKey && (
                   <button
                     onClick={() => setSelectedDateKey(todayKey)}
-                    className="px-2.5 py-0.5 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold transition-all"
+                    className="px-2.5 py-0.5 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-[10px] text-[#1a7bfa] font-semibold transition-all"
                   >
                     Volver a Hoy
                   </button>
@@ -1250,30 +1179,26 @@ export default function App() {
                     <button
                       key={d.key}
                       onClick={() => setSelectedDateKey(d.key)}
-                      className={`py-2.5 px-1 rounded-full flex flex-col items-center justify-center transition-all border ${
+                      className={`py-2 px-1 rounded-full flex flex-col items-center justify-center transition-all ${
                         isSelected
-                          ? 'bg-gradient-to-b from-indigo-600 to-violet-600 text-white border-transparent shadow-[0_0_15px_rgba(99,102,241,0.4)] scale-[1.03]'
-                          : 'glass hover:bg-black/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300'
+                          ? 'bg-[#1a7bfa] text-white font-semibold shadow-sm'
+                          : 'glass hover:bg-black/[0.06] dark:hover:bg-black/[0.14] text-neutral-700 dark:text-white/85'
                       }`}
                     >
-                      <span
-                        className={`text-[9px] uppercase font-bold ${
-                          isSelected ? 'text-white/80' : 'text-neutral-500'
-                        }`}
-                      >
+                      <span className={`text-[9px] uppercase font-bold ${isSelected ? 'text-white/80' : 'text-neutral-500'}`}>
                         {d.dayNameShort.slice(0, 2)}
                       </span>
-                      <span className="text-xs font-extrabold mt-0.5 font-mono">{d.dayNumber}</span>
+                      <span className="text-xs font-bold mt-0.5 font-mono">{d.dayNumber}</span>
                       <span
                         className={`w-1.5 h-1.5 rounded-full mt-1 ${
                           stat.pct === 100
                             ? isSelected
-                              ? 'bg-emerald-300'
-                              : 'bg-emerald-500'
+                              ? 'bg-white'
+                              : 'bg-[#34C759]'
                             : stat.pct > 0
                             ? isSelected
-                              ? 'bg-amber-300'
-                              : 'bg-amber-500'
+                              ? 'bg-white/70'
+                              : 'bg-[#FF8D28]'
                             : 'bg-transparent'
                         }`}
                       />
@@ -1283,24 +1208,24 @@ export default function App() {
               </div>
             </div>
 
-            {/* Lista de Hábitos (Cada tarjeta hija tiene rounded-[16px] para cumplir 16px + 20px = 36px) */}
+            {/* Lista de Hábitos */}
             <div className="space-y-3">
               {habits.length === 0 ? (
                 <div className="p-[28px] rounded-[16px] panel-inner border-dashed text-center space-y-4">
-                  <div className="w-12 h-12 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-full bg-[#1a7bfa]/10 text-[#1a7bfa] flex items-center justify-center mx-auto">
                     <Target className="w-6 h-6 stroke-[1.8]" />
                   </div>
                   <div className="space-y-1">
                     <h3 className="text-sm font-bold text-neutral-900 dark:text-white">
                       Comienza tu sistema de hábitos
                     </h3>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-xs mx-auto leading-relaxed">
-                      Aún no tienes hábitos registrados. Crea tu primer hábito diario para comenzar tu racha y sincronizar con Supabase.
+                    <p className="text-xs text-neutral-500 dark:text-white/60 max-w-xs mx-auto leading-relaxed">
+                      Crea tu primer hábito diario para comenzar tu racha.
                     </p>
                   </div>
                   <button
                     onClick={() => setShowNewHabitModal(true)}
-                    className="px-5 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white hover:brightness-110 text-xs font-bold inline-flex items-center gap-2 shadow-[0_0_20px_rgba(99,102,241,0.35)] transition-all"
+                    className="px-5 py-2.5 rounded-full bg-[#1a7bfa] text-white hover:opacity-90 text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all"
                   >
                     <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                     <span>Crear mi primer hábito</span>
@@ -1316,18 +1241,14 @@ export default function App() {
                   return (
                     <div
                       key={habit.id}
-                      className={`p-[16px] rounded-[16px] transition-all border ${
-                        isDone
-                          ? 'glass-strong border-indigo-500/30 shadow-[0_4px_24px_rgba(99,102,241,0.08)]'
-                          : 'panel-inner hover:border-black/15 dark:hover:border-white/15'
-                      }`}
+                      className="p-[16px] rounded-[16px] panel-inner transition-all space-y-3"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <div
-                            className={`w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 transition-all ${
+                            className={`w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 ${
                               isDone
-                                ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-[0_0_12px_rgba(99,102,241,0.35)]'
+                                ? 'bg-[#34C759] dark:bg-[#30D158] text-white'
                                 : catStyle.iconBg
                             }`}
                           >
@@ -1336,10 +1257,8 @@ export default function App() {
 
                           <div className="min-w-0">
                             <h3
-                              className={`text-sm font-semibold truncate transition-all ${
-                                isDone
-                                  ? 'text-neutral-900 dark:text-white line-through opacity-85'
-                                  : 'text-neutral-900 dark:text-neutral-100'
+                              className={`text-sm font-semibold truncate ${
+                                isDone ? 'text-neutral-900 dark:text-white line-through opacity-70' : 'text-neutral-900 dark:text-white'
                               }`}
                             >
                               {habit.title}
@@ -1353,22 +1272,22 @@ export default function App() {
                                 <span>{habit.category}</span>
                               </span>
 
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-orange-600 dark:text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-full border border-orange-500/20">
-                                <Flame className="w-3 h-3 fill-orange-500 text-orange-500" />
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#c55300] dark:text-[#FF9230] bg-[#FF8D28]/10 dark:bg-[#FF9230]/15 px-2 py-0.5 rounded-full border border-[#FF8D28]/25">
+                                <Flame className="w-3 h-3 fill-current" />
                                 <span>{streak}d racha</span>
                               </span>
                             </div>
                           </div>
                         </div>
 
-                        {/* Botón Píldora Principal (rounded-full) */}
+                        {/* Botón Píldora de Check-in */}
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             onClick={() => toggleHabit(habit.id, selectedDateKey)}
                             className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
                               isDone
-                                ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-[0_0_16px_rgba(16,185,129,0.35)]'
-                                : 'glass hover:border-indigo-500/40 text-neutral-700 dark:text-neutral-200'
+                                ? 'bg-[#34C759] dark:bg-[#30D158] text-white shadow-sm'
+                                : 'glass hover:border-[#1a7bfa]/40 text-neutral-800 dark:text-white/85'
                             }`}
                           >
                             {isDone ? (
@@ -1387,16 +1306,16 @@ export default function App() {
                           <button
                             onClick={() => handleDeleteHabit(habit.id)}
                             title="Eliminar hábito"
-                            className="p-2 rounded-full text-neutral-400 hover:text-red-500 hover:bg-red-500/10 transition-all"
+                            className="pill-btn !w-8 !h-8 pill-btn--danger"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
 
-                      {/* Mini historial de los últimos 7 días dentro de la tarjeta del hábito */}
-                      <div className="mt-3 pt-2.5 border-t border-black/5 dark:border-white/5 flex items-center justify-between">
-                        <span className="text-[10px] text-neutral-500 uppercase tracking-wider font-semibold">
+                      {/* Mini historial 7D */}
+                      <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.1] flex items-center justify-between">
+                        <span className="text-[10px] text-neutral-500 dark:text-white/60 uppercase tracking-wider font-semibold">
                           Últimos 7 días
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -1407,14 +1326,11 @@ export default function App() {
                               <button
                                 key={d.key}
                                 onClick={() => toggleHabit(habit.id, d.key)}
-                                title={`${d.dayNameShort} ${d.dayNumber}: ${
-                                  doneOnDay ? 'Completado' : 'No completado'
-                                }`}
-                                className={`h-5 px-2 rounded-full text-[10px] font-bold transition-all flex items-center gap-1 ${
+                                className={`h-5 px-2 rounded-full text-[10px] font-bold transition-all ${
                                   doneOnDay
-                                    ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-[0_0_8px_rgba(99,102,241,0.35)]'
-                                    : 'bg-black/5 dark:bg-white/[0.05] text-neutral-400 hover:bg-black/10 dark:hover:bg-white/10'
-                                } ${isCurrentDay ? 'ring-1.5 ring-indigo-500' : ''}`}
+                                    ? 'bg-[#34C759] dark:bg-[#30D158] text-white'
+                                    : 'bg-black/[0.04] dark:bg-white/[0.06] text-neutral-400'
+                                } ${isCurrentDay ? 'ring-1.5 ring-[#1a7bfa]' : ''}`}
                               >
                                 {d.dayNameShort.slice(0, 1).toUpperCase()}
                               </button>
@@ -1428,13 +1344,13 @@ export default function App() {
               )}
             </div>
 
-            {/* Pie de tarjeta de check-in: Marcar todos / Añadir hábito */}
+            {/* Pie de check-in */}
             <div className="p-[14px] rounded-[16px] panel-inner flex items-center justify-between gap-2">
               <button
                 onClick={markAllForSelectedDate}
-                className="px-4 py-2 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-all flex items-center gap-1.5"
+                className="pill glass font-semibold"
               >
-                <CheckCheck className="w-3.5 h-3.5 text-indigo-500" />
+                <CheckCheck className="w-3.5 h-3.5 text-[#1a7bfa]" />
                 <span>
                   {selectedDayInfo.pct === 100 ? 'Desmarcar día' : 'Marcar todos hoy'}
                 </span>
@@ -1442,7 +1358,7 @@ export default function App() {
 
               <button
                 onClick={() => setShowNewHabitModal(true)}
-                className="px-4 py-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white hover:brightness-110 text-xs font-bold transition-all flex items-center gap-1.5 shadow-[0_0_14px_rgba(99,102,241,0.3)]"
+                className="h-9 px-4 rounded-full bg-[#1a7bfa] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm hover:opacity-90"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Añadir hábito</span>
@@ -1450,25 +1366,21 @@ export default function App() {
             </div>
           </section>
 
-          {/* =====================================================================
-              COLUMNA DERECHA: ANALÍTICAS Y EVOLUCIÓN (SEMANA / MES / AÑO)
-              ===================================================================== */}
+          {/* COLUMNA DERECHA: ANALÍTICAS Y EL GRÁFICO DE LÍNEA PURA */}
           <section className="lg:col-span-7 space-y-6">
-            {/* Tarjeta Principal de Analíticas: p-[20px] rounded-[36px] */}
-            <div className="p-[20px] rounded-[36px] glass space-y-4">
-              {/* Barra superior: Selector Segmentado Semana / Mes / Año (rounded-full) */}
+            <div className="p-[20px] rounded-[32px] glass space-y-4">
+              {/* Selector Segmentado Semana / Mes / Año */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <span className="text-[10px] uppercase tracking-widest text-neutral-500 dark:text-neutral-400 block font-bold">
+                  <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/60 block font-bold">
                     Diagnóstico de Constancia
                   </span>
                   <h2 className="text-lg font-bold text-neutral-900 dark:text-white">
-                    Rendimiento y Evolución Visual
+                    Rendimiento & Evolución
                   </h2>
                 </div>
 
-                {/* Segmented Pill Control (rounded-full con p-[4px]) */}
-                <div className="p-[4px] rounded-full bg-black/5 dark:bg-black/60 border border-black/5 dark:border-white/10 inline-flex items-center self-start sm:self-auto">
+                <div className="p-[4px] rounded-full bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.06] dark:border-white/[0.14] inline-flex items-center self-start sm:self-auto">
                   {[
                     { id: 'week', label: 'Semana (7D)' },
                     { id: 'month', label: 'Mes (30D)' },
@@ -1481,8 +1393,8 @@ export default function App() {
                         onClick={() => setPeriod(tab.id as any)}
                         className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                           active
-                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-[0_0_14px_rgba(99,102,241,0.35)]'
-                            : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                            ? 'bg-[#1a7bfa] text-white shadow-sm'
+                            : 'text-neutral-700 dark:text-white/70 hover:text-neutral-900 dark:hover:text-white'
                         }`}
                       >
                         {tab.label}
@@ -1492,14 +1404,14 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Filtro por hábito específico en formato Píldora (rounded-full) */}
+              {/* Filtro por hábito */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                 <button
                   onClick={() => setAnalyticsHabitFilter('all')}
-                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold shrink-0 transition-all border ${
+                  className={`pill text-[11px] font-semibold shrink-0 transition-all ${
                     analyticsHabitFilter === 'all'
-                      ? 'bg-indigo-600 text-white border-transparent shadow-[0_0_12px_rgba(99,102,241,0.3)]'
-                      : 'glass text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                      ? 'bg-[#1a7bfa] text-white shadow-sm border-transparent'
+                      : 'glass text-neutral-700 dark:text-white/70'
                   }`}
                 >
                   Todos los hábitos ({habits.length})
@@ -1508,10 +1420,10 @@ export default function App() {
                   <button
                     key={h.id}
                     onClick={() => setAnalyticsHabitFilter(h.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold shrink-0 transition-all border ${
+                    className={`pill text-[11px] font-semibold shrink-0 transition-all ${
                       analyticsHabitFilter === h.id
-                        ? 'bg-indigo-600 text-white border-transparent shadow-[0_0_12px_rgba(99,102,241,0.3)]'
-                        : 'glass text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                        ? 'bg-[#1a7bfa] text-white shadow-sm border-transparent'
+                        : 'glass text-neutral-700 dark:text-white/70'
                     }`}
                   >
                     {h.title}
@@ -1519,15 +1431,15 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Tarjeta de Feedback Inteligente (Inner card rounded-[16px]) */}
+              {/* Tarjeta de Feedback Inteligente */}
               <div className="p-[16px] rounded-[16px] panel-inner space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(99,102,241,0.3)]">
+                    <div className="w-8 h-8 rounded-full bg-[#1a7bfa] text-white flex items-center justify-center shrink-0 shadow-sm">
                       <Sparkles className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 block font-semibold">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/60 block font-semibold">
                         Feedback Automático ·{' '}
                         {period === 'week'
                           ? 'Últimos 7 días'
@@ -1546,8 +1458,8 @@ export default function App() {
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-bold border ${
                           analytics.week.delta >= 0
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                            ? 'bg-[#34C759]/10 text-[#1e7e34] dark:text-[#30D158] border-[#34C759]/30'
+                            : 'bg-[#FF383C]/10 text-[#c21b20] dark:text-[#FF4245] border-[#FF383C]/30'
                         }`}
                       >
                         {analytics.week.delta >= 0
@@ -1555,43 +1467,42 @@ export default function App() {
                           : `${analytics.week.delta}% vs. sem. previa`}
                       </span>
                     )}
-                    <span className="px-3.5 py-1 rounded-full text-xs font-extrabold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-[0_0_12px_rgba(99,102,241,0.3)]">
+                    <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-[#1a7bfa] text-white font-mono shadow-sm">
                       {analytics[period].overallPct}% global
                     </span>
                   </div>
                 </div>
 
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                <p className="text-xs text-neutral-600 dark:text-white/70 leading-relaxed">
                   {activeFeedback.summary}
                 </p>
 
-                {/* Mejor hábito vs Hábito a reforzar */}
                 {activeFeedback.best && activeFeedback.weakest && habits.length > 1 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    <div className="p-[12px] rounded-[12px] bg-black/5 dark:bg-black/30 border border-emerald-500/20 flex items-center justify-between">
+                    <div className="p-[12px] rounded-[12px] bg-black/[0.03] dark:bg-black/[0.25] border border-[#34C759]/30 flex items-center justify-between">
                       <div className="min-w-0">
-                        <span className="text-[10px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                        <span className="text-[10px] uppercase tracking-wider text-[#1e7e34] dark:text-[#30D158] font-bold flex items-center gap-1">
                           <Award className="w-3 h-3" /> Hábito más fuerte
                         </span>
                         <p className="text-xs font-semibold text-neutral-900 dark:text-white truncate mt-0.5">
                           {activeFeedback.best.title}
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold shrink-0 border border-emerald-500/30">
+                      <span className="px-2.5 py-1 rounded-full bg-[#34C759]/15 text-[#1e7e34] dark:text-[#30D158] text-[11px] font-bold font-mono shrink-0">
                         {activeFeedback.best.pct}%
                       </span>
                     </div>
 
-                    <div className="p-[12px] rounded-[12px] bg-black/5 dark:bg-black/30 border border-amber-500/20 flex items-center justify-between">
+                    <div className="p-[12px] rounded-[12px] bg-black/[0.03] dark:bg-black/[0.25] border border-[#FF8D28]/30 flex items-center justify-between">
                       <div className="min-w-0">
-                        <span className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
+                        <span className="text-[10px] uppercase tracking-wider text-[#c55300] dark:text-[#FF9230] font-bold flex items-center gap-1">
                           <AlertCircle className="w-3 h-3" /> Requiere atención
                         </span>
-                        <p className="text-xs font-semibold text-neutral-900 dark:text-neutral-200 truncate mt-0.5">
+                        <p className="text-xs font-semibold text-neutral-900 dark:text-white truncate mt-0.5">
                           {activeFeedback.weakest.title}
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-extrabold shrink-0 border border-amber-500/30">
+                      <span className="px-2.5 py-1 rounded-full bg-[#FF8D28]/15 text-[#c55300] dark:text-[#FF9230] text-[11px] font-bold font-mono shrink-0">
                         {activeFeedback.weakest.pct}%
                       </span>
                     </div>
@@ -1600,32 +1511,31 @@ export default function App() {
               </div>
 
               {/* ===============================================================
-                  VISTA 1: ÚLTIMA SEMANA (7 DÍAS) - EL GRÁFICO REDISEÑADO CON COLORES
+                  VISTA 1: ÚLTIMA SEMANA - PURE LINE CHART (SIN NEÓN, SIN BARRAS, SIN RELLENO)
                   =============================================================== */}
               {period === 'week' && (
                 <div className="space-y-4">
-                  {/* Gráfico de línea pura de los últimos 7 días (Sin barras ni relleno) */}
-                  <div className="p-[20px] rounded-[24px] panel-inner relative overflow-hidden space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 relative z-10">
+                  <div className="p-[20px] rounded-[24px] panel-inner space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h4 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900 dark:text-neutral-200">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
                             Evolución Diaria (Últimos 7 Días)
                           </h4>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1a7bfa]/10 text-[#1a7bfa] border border-[#1a7bfa]/20">
                             Línea Pura
                           </span>
                         </div>
-                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                        <p className="text-[11px] text-neutral-500 dark:text-white/60 mt-0.5">
                           Haz clic en cualquier punto para inspeccionar o editar ese día
                         </p>
                       </div>
-                      <span className="px-3 py-1 rounded-full glass text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 self-start sm:self-auto">
+                      <span className="px-3 py-1 rounded-full glass text-[11px] font-semibold text-neutral-700 dark:text-white/80 self-start sm:self-auto font-mono">
                         {analytics.week.perfectDays} de 7 días al 100%
                       </span>
                     </div>
 
-                    {/* Contenedor del Gráfico: SOLO LA LÍNEA Y PUNTOS INTERACTIVOS */}
+                    {/* Gráfico de línea pura */}
                     <div className="relative pt-4 pb-2">
                       <div className="relative w-full h-44 sm:h-52">
                         <svg
@@ -1633,31 +1543,17 @@ export default function App() {
                           viewBox="0 0 700 180"
                           preserveAspectRatio="none"
                         >
-                          <defs>
-                            {/* Gradiente vibrante para la línea */}
-                            <linearGradient id="pureLineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                              <stop offset="0%" stopColor="#6366f1" />
-                              <stop offset="50%" stopColor="#8b5cf6" />
-                              <stop offset="100%" stopColor="#ec4899" />
-                            </linearGradient>
+                          {/* Líneas guía horizontales de referencia */}
+                          <line x1="30" y1="35" x2="670" y2="35" stroke="currentColor" strokeDasharray="4 4" className="text-black/[0.08] dark:text-white/[0.1]" strokeWidth="1" />
+                          <line x1="30" y1="90" x2="670" y2="90" stroke="currentColor" strokeDasharray="4 4" className="text-black/[0.05] dark:text-white/[0.06]" strokeWidth="1" />
+                          <line x1="30" y1="145" x2="670" y2="145" stroke="currentColor" strokeDasharray="4 4" className="text-black/[0.08] dark:text-white/[0.1]" strokeWidth="1" />
 
-                            {/* Resplandor sutil para la línea */}
-                            <filter id="glowLine" x="-20%" y="-20%" width="140%" height="140%">
-                              <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#8b5cf6" floodOpacity="0.5" />
-                            </filter>
-                          </defs>
+                          {/* Etiquetas de escala */}
+                          <text x="24" y="38" textAnchor="end" fontSize="9" fontWeight="bold" fill="currentColor" className="text-neutral-500 dark:text-white/60 font-mono">100%</text>
+                          <text x="24" y="93" textAnchor="end" fontSize="9" fontWeight="bold" fill="currentColor" className="text-neutral-500 dark:text-white/60 font-mono">50%</text>
+                          <text x="24" y="148" textAnchor="end" fontSize="9" fontWeight="bold" fill="currentColor" className="text-neutral-500 dark:text-white/60 font-mono">0%</text>
 
-                          {/* Líneas guía horizontales de referencia (100%, 50%, 0%) */}
-                          <line x1="30" y1="35" x2="670" y2="35" stroke="currentColor" strokeDasharray="4 4" className="text-black/10 dark:text-white/10" strokeWidth="1" />
-                          <line x1="30" y1="90" x2="670" y2="90" stroke="currentColor" strokeDasharray="4 4" className="text-black/5 dark:text-white/5" strokeWidth="1" />
-                          <line x1="30" y1="145" x2="670" y2="145" stroke="currentColor" strokeDasharray="4 4" className="text-black/10 dark:text-white/10" strokeWidth="1" />
-
-                          {/* Etiquetas de escala en la izquierda */}
-                          <text x="24" y="38" textAnchor="end" fontSize="9" fontWeight="bold" fill="currentColor" className="text-neutral-400 font-mono">100%</text>
-                          <text x="24" y="93" textAnchor="end" fontSize="9" fontWeight="bold" fill="currentColor" className="text-neutral-400 font-mono">50%</text>
-                          <text x="24" y="148" textAnchor="end" fontSize="9" fontWeight="bold" fill="currentColor" className="text-neutral-400 font-mono">0%</text>
-
-                          {/* Líneas guía verticales sutiles por día */}
+                          {/* Guías verticales por día */}
                           {weekSpline.points.map((p: any) => {
                             const isSelected = p.key === selectedDateKey;
                             return (
@@ -1669,38 +1565,37 @@ export default function App() {
                                 y2="145"
                                 stroke="currentColor"
                                 strokeDasharray="2 3"
-                                className={isSelected ? 'text-indigo-500/50' : 'text-black/5 dark:text-white/5'}
+                                className={isSelected ? 'text-[#1a7bfa]/40' : 'text-black/[0.04] dark:text-white/[0.06]'}
                                 strokeWidth={isSelected ? 1.5 : 1}
                               />
                             );
                           })}
 
-                          {/* SOLO LA LÍNEA (Sin barras ni relleno) */}
+                          {/* SOLO LA LÍNEA (Sin neón, sin barras, sin relleno) */}
                           {weekSpline.pathD && (
                             <path
                               d={weekSpline.pathD}
                               fill="none"
-                              stroke="url(#pureLineGrad)"
-                              strokeWidth="3.5"
+                              stroke="#1a7bfa"
+                              strokeWidth="2.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
-                              filter="url(#glowLine)"
                             />
                           )}
 
-                          {/* Nodos de datos en cada día (Puntos interactivos con chip de porcentaje) */}
+                          {/* Nodos de datos en cada día */}
                           {weekSpline.points.map((p: any) => {
                             const isSelected = p.key === selectedDateKey;
 
                             const chipFill = isSelected
-                              ? '#6366f1'
+                              ? '#1a7bfa'
                               : p.pct === 100
-                              ? '#10b981'
+                              ? '#34C759'
                               : p.pct >= 60
-                              ? '#6366f1'
+                              ? '#1a7bfa'
                               : p.pct > 0
-                              ? '#f59e0b'
-                              : 'rgba(100, 116, 139, 0.4)';
+                              ? '#FF8D28'
+                              : '#46464b';
 
                             return (
                               <g
@@ -1708,39 +1603,30 @@ export default function App() {
                                 onClick={() => setSelectedDateKey(p.key)}
                                 className="cursor-pointer group select-none"
                               >
-                                {/* Zona táctil ampliada */}
                                 <circle cx={p.x} cy={p.y} r="22" fill="transparent" />
 
-                                {/* Halo y punto central */}
                                 {isSelected ? (
                                   <>
-                                    <circle cx={p.x} cy={p.y} r="14" fill="#6366f1" opacity="0.25" className="animate-pulse" />
-                                    <circle cx={p.x} cy={p.y} r="8" fill="#6366f1" />
-                                    <circle cx={p.x} cy={p.y} r="3.5" fill="#ffffff" />
+                                    <circle cx={p.x} cy={p.y} r="8" fill="none" stroke="#1a7bfa" strokeWidth="2" />
+                                    <circle cx={p.x} cy={p.y} r="4.5" fill="#1a7bfa" />
+                                    <circle cx={p.x} cy={p.y} r="2" fill="#ffffff" />
                                   </>
                                 ) : (
                                   <>
                                     <circle
                                       cx={p.x}
                                       cy={p.y}
-                                      r="11"
-                                      fill="transparent"
-                                      className="group-hover:fill-indigo-500/20 transition-all"
+                                      r="5.5"
+                                      fill="#ffffff"
+                                      stroke="#1a7bfa"
+                                      strokeWidth="2"
+                                      className="group-hover:scale-125 transition-transform origin-center"
                                     />
-                                    <circle
-                                      cx={p.x}
-                                      cy={p.y}
-                                      r="6"
-                                      fill="currentColor"
-                                      stroke="#8b5cf6"
-                                      strokeWidth="2.5"
-                                      className="text-white dark:text-[#121218] group-hover:stroke-indigo-400 group-hover:scale-125 transition-all origin-center"
-                                    />
-                                    <circle cx={p.x} cy={p.y} r="2" fill="#8b5cf6" />
+                                    <circle cx={p.x} cy={p.y} r="2" fill="#1a7bfa" />
                                   </>
                                 )}
 
-                                {/* Chip flotante con el porcentaje exacto sobre el punto */}
+                                {/* Chip de porcentaje sobre el punto */}
                                 <g transform={`translate(${p.x}, ${p.y <= 55 ? p.y + 24 : p.y - 18})`}>
                                   <rect
                                     x="-20"
@@ -1749,9 +1635,9 @@ export default function App() {
                                     height="20"
                                     rx="10"
                                     fill={chipFill}
-                                    stroke={isSelected ? '#ffffff' : 'rgba(255,255,255,0.25)'}
-                                    strokeWidth={isSelected ? 1.5 : 1}
-                                    className="transition-all shadow-sm"
+                                    stroke="rgba(255,255,255,0.25)"
+                                    strokeWidth="1"
+                                    className="transition-all"
                                   />
                                   <text
                                     x="0"
@@ -1772,7 +1658,7 @@ export default function App() {
                         </svg>
                       </div>
 
-                      {/* Botones Píldora de los 7 Días alineados debajo */}
+                      {/* Botones Píldora de los 7 Días */}
                       <div className="grid grid-cols-7 gap-2 pt-3">
                         {analytics.week.dailySeries.map((day) => {
                           const isSelected = day.key === selectedDateKey;
@@ -1784,14 +1670,14 @@ export default function App() {
                               onClick={() => setSelectedDateKey(day.key)}
                               className={`py-2 px-1 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                                 isSelected
-                                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-[0_0_14px_rgba(99,102,241,0.4)] scale-105'
-                                  : 'glass hover:bg-black/5 dark:hover:bg-white/10 text-neutral-600 dark:text-neutral-400'
+                                  ? 'bg-[#1a7bfa] text-white shadow-sm'
+                                  : 'glass hover:bg-black/[0.06] dark:hover:bg-black/[0.14] text-neutral-700 dark:text-white/85'
                               }`}
                             >
                               <span>{day.dayNameShort.slice(0, 2).toUpperCase()}</span>
                               <span>{day.dayNumber}</span>
                               {isToday && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#FFCC00]" />
                               )}
                             </button>
                           );
@@ -1800,13 +1686,13 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Desglose comparativo por hábito en la semana */}
+                  {/* Desglose comparativo por hábito */}
                   <div className="p-[16px] rounded-[16px] panel-inner space-y-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900 dark:text-neutral-200">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
                         Cumplimiento Semanal por Hábito
                       </h4>
-                      <span className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium">
+                      <span className="text-[11px] text-neutral-500 dark:text-white/60 font-medium">
                         Comparativa de efectividad
                       </span>
                     </div>
@@ -1815,9 +1701,7 @@ export default function App() {
                       {analytics.week.habitBreakdown.map((h) => {
                         const catStyle = CATEGORY_STYLES[h.category] || CATEGORY_STYLES['General'];
                         const isHigh = h.pct >= 70;
-                        const barGrad = isHigh
-                          ? 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500'
-                          : 'bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500';
+                        const barColor = isHigh ? '#1a7bfa' : '#FF8D28';
 
                         return (
                           <div key={h.id} className="space-y-1.5">
@@ -1828,27 +1712,25 @@ export default function App() {
                                 >
                                   {h.category}
                                 </span>
-                                <span className="font-semibold text-neutral-800 dark:text-neutral-200 truncate">
+                                <span className="font-semibold text-neutral-800 dark:text-white/90 truncate">
                                   {h.title}
                                 </span>
                               </div>
-                              <span className="font-mono text-neutral-500 dark:text-neutral-400 shrink-0 text-[11px]">
+                              <span className="font-mono text-neutral-500 dark:text-white/60 shrink-0 text-[11px]">
                                 {h.doneCount}/7 días ·{' '}
                                 <strong
-                                  className={`font-bold ${
-                                    isHigh ? 'text-indigo-600 dark:text-indigo-400' : 'text-orange-600 dark:text-orange-400'
-                                  }`}
+                                  style={{ color: barColor }}
+                                  className="font-bold"
                                 >
                                   {h.pct}%
                                 </strong>
                               </span>
                             </div>
 
-                            {/* Barra de progreso de dos tonos con track estilizado */}
-                            <div className="w-full h-2.5 rounded-full bg-black/5 dark:bg-white/[0.06] overflow-hidden p-0.5 border border-black/5 dark:border-white/5">
+                            <div className="w-full h-2 rounded-full bg-black/[0.04] dark:bg-white/[0.08] overflow-hidden border border-black/[0.06] dark:border-white/[0.1]">
                               <div
-                                style={{ width: `${Math.max(h.pct, 4)}%` }}
-                                className={`h-full rounded-full transition-all duration-700 ease-out ${barGrad}`}
+                                style={{ width: `${Math.max(h.pct, 4)}%`, backgroundColor: barColor }}
+                                className="h-full rounded-full transition-all duration-500"
                               />
                             </div>
                           </div>
@@ -1859,28 +1741,25 @@ export default function App() {
                 </div>
               )}
 
-              {/* ===============================================================
-                  VISTA 2: ÚLTIMO MES (30 DÍAS)
-                  =============================================================== */}
+              {/* VISTA 2: ÚLTIMO MES (30 DÍAS) */}
               {period === 'month' && (
                 <div className="space-y-4">
-                  {/* Matriz de intensidad de 30 días con gradientes */}
                   <div className="p-[16px] rounded-[16px] panel-inner space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900 dark:text-neutral-200">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
                           Matriz de Intensidad Mensual (Últimos 30 Días)
                         </h4>
-                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                        <p className="text-[11px] text-neutral-500 dark:text-white/60">
                           Selecciona cualquier casilla para editar los hábitos de esa fecha
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+                      <div className="flex items-center gap-2 text-[11px] text-neutral-500 dark:text-white/60">
                         <span>0%</span>
-                        <span className="w-3 h-3 rounded-full bg-black/5 dark:bg-white/[0.05] border border-black/5 dark:border-white/10" />
-                        <span className="w-3 h-3 rounded-full bg-indigo-500/25" />
-                        <span className="w-3 h-3 rounded-full bg-indigo-500/60" />
-                        <span className="w-3 h-3 rounded-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
+                        <span className="w-3 h-3 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.12]" />
+                        <span className="w-3 h-3 rounded-full bg-[#1a7bfa]/25" />
+                        <span className="w-3 h-3 rounded-full bg-[#1a7bfa]/60" />
+                        <span className="w-3 h-3 rounded-full bg-[#1a7bfa]" />
                         <span>100%</span>
                       </div>
                     </div>
@@ -1888,19 +1767,28 @@ export default function App() {
                     <div className="grid grid-cols-6 sm:grid-cols-10 gap-2">
                       {analytics.month.dailySeries.map((day) => {
                         const isSelected = day.key === selectedDateKey;
+                        const cellStyle =
+                          day.pct === 0
+                            ? 'bg-black/[0.04] dark:bg-white/[0.05] text-neutral-400 dark:text-neutral-500 border-black/[0.06] dark:border-white/[0.1]'
+                            : day.pct < 40
+                            ? 'bg-[#1a7bfa]/15 text-[#1565c0] dark:text-[#0091FF] border-[#1a7bfa]/30'
+                            : day.pct < 75
+                            ? 'bg-[#1a7bfa]/40 text-neutral-900 dark:text-white border-[#1a7bfa]/50'
+                            : 'bg-[#1a7bfa] text-white font-bold border-transparent shadow-sm';
+
                         return (
                           <button
                             key={day.key}
                             onClick={() => setSelectedDateKey(day.key)}
                             title={`${day.fullLabel}: ${day.completed}/${day.total} (${day.pct}%)`}
-                            className={`p-2.5 rounded-[12px] border transition-all flex flex-col items-center justify-center ${getIntensityStyle(
-                              day.pct
-                            )} ${isSelected ? 'ring-2 ring-indigo-500 scale-105 shadow-md' : 'hover:scale-105'}`}
+                            className={`p-2.5 rounded-[12px] border transition-all flex flex-col items-center justify-center ${cellStyle} ${
+                              isSelected ? 'ring-2 ring-[#1a7bfa] scale-105' : 'hover:scale-105'
+                            }`}
                           >
                             <span className="text-[9px] uppercase opacity-75 font-bold">
                               {day.monthShort}
                             </span>
-                            <span className="text-xs font-extrabold leading-tight mt-0.5 font-mono">
+                            <span className="text-xs font-bold leading-tight mt-0.5 font-mono">
                               {day.dayNumber}
                             </span>
                             <span className="text-[9px] font-mono mt-0.5 opacity-85 font-semibold">
@@ -1912,35 +1800,34 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Resumen de métricas de 30 días */}
                   <div className="grid grid-cols-3 gap-3">
                     <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 block font-bold">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/60 block font-bold">
                         Check-ins en 30D
                       </span>
-                      <p className="text-2xl font-black text-neutral-900 dark:text-white mt-1 font-mono">
+                      <p className="text-2xl font-bold text-neutral-900 dark:text-white mt-1 font-mono">
                         {analytics.month.totalCompleted}
-                        <span className="text-xs font-normal text-neutral-500 dark:text-neutral-400">
+                        <span className="text-xs font-normal text-neutral-500 dark:text-white/60">
                           /{analytics.month.totalPossible}
                         </span>
                       </p>
                     </div>
 
                     <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 block font-bold">
+                      <span className="text-[10px] uppercase tracking-wider text-[#1e7e34] dark:text-[#30D158] block font-bold">
                         Días Perfectos (100%)
                       </span>
-                      <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 font-mono">
+                      <p className="text-2xl font-bold text-[#34C759] dark:text-[#30D158] mt-1 font-mono">
                         {analytics.month.perfectDays}{' '}
                         <span className="text-xs font-normal text-neutral-500">días</span>
                       </p>
                     </div>
 
                     <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 block font-bold">
+                      <span className="text-[10px] uppercase tracking-wider text-[#1a7bfa] block font-bold">
                         Promedio Mensual
                       </span>
-                      <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1 font-mono">
+                      <p className="text-2xl font-bold text-[#1a7bfa] mt-1 font-mono">
                         {analytics.month.overallPct}%
                       </p>
                     </div>
@@ -1948,36 +1835,32 @@ export default function App() {
                 </div>
               )}
 
-              {/* ===============================================================
-                  VISTA 3: ÚLTIMO AÑO (365 DÍAS - HEATMAP + 12 MESES)
-                  =============================================================== */}
+              {/* VISTA 3: ÚLTIMO AÑO (365 DÍAS) */}
               {period === 'year' && (
                 <div className="space-y-4">
-                  {/* Heatmap Anual de 365 días en paleta indigo y violeta */}
                   <div className="p-[16px] rounded-[16px] panel-inner space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900 dark:text-neutral-200">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
                           Mapa Anual de Consistencia (365 Días)
                         </h4>
-                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                          Pasa el cursor o toca cualquier día del año para ver su detalle
+                        <p className="text-[11px] text-neutral-500 dark:text-white/60">
+                          Pasa el cursor sobre cualquier día del año
                         </p>
                       </div>
 
                       {hoveredDayInfo ? (
-                        <div className="px-3 py-1 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[11px] font-bold shadow-sm">
+                        <div className="px-3 py-1 rounded-full bg-[#1a7bfa] text-white text-[11px] font-bold">
                           {hoveredDayInfo.fullLabel}: {hoveredDayInfo.completed}/
                           {hoveredDayInfo.total} ({hoveredDayInfo.pct}%)
                         </div>
                       ) : (
-                        <div className="px-3 py-1 rounded-full glass text-neutral-700 dark:text-neutral-300 text-[11px] font-semibold">
+                        <div className="px-3 py-1 rounded-full glass text-neutral-700 dark:text-white/80 text-[11px] font-semibold">
                           {analytics.year.totalCompleted} hábitos cumplidos este año
                         </div>
                       )}
                     </div>
 
-                    {/* Cuadrícula de 53 semanas x 7 días */}
                     <div className="overflow-x-auto pb-2">
                       <div className="grid grid-rows-7 grid-flow-col gap-1 min-w-[640px]">
                         {analytics.year.dailySeries.map((day) => {
@@ -1990,15 +1873,15 @@ export default function App() {
                               onMouseLeave={() => setHoveredDayInfo(null)}
                               className={`w-3 h-3 rounded-[3px] transition-all ${
                                 day.pct === 0
-                                  ? 'bg-black/5 dark:bg-white/[0.05]'
+                                  ? 'bg-black/[0.04] dark:bg-white/[0.06]'
                                   : day.pct < 40
-                                  ? 'bg-indigo-500/25'
+                                  ? 'bg-[#1a7bfa]/25'
                                   : day.pct < 75
-                                  ? 'bg-indigo-500/55'
+                                  ? 'bg-[#1a7bfa]/55'
                                   : day.pct < 100
-                                  ? 'bg-indigo-500/85'
-                                  : 'bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 shadow-[0_0_6px_rgba(168,85,247,0.5)]'
-                              } ${isSelected ? 'ring-1.5 ring-indigo-500 scale-125' : 'hover:scale-125'}`}
+                                  ? 'bg-[#1a7bfa]/85'
+                                  : 'bg-[#1a7bfa]'
+                              } ${isSelected ? 'ring-1.5 ring-black dark:ring-white scale-125' : 'hover:scale-125'}`}
                             />
                           );
                         })}
@@ -2006,14 +1889,13 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Gráfico de Barras Mes a Mes (12 meses con gradiente dual) */}
                   <div className="p-[16px] rounded-[16px] panel-inner space-y-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900 dark:text-neutral-200">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
                         Rendimiento Mes a Mes (Últimos 12 Meses)
                       </h4>
-                      <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                        Mejor racha anual: <strong className="text-indigo-600 dark:text-indigo-400 font-mono">{analytics.year.bestGlobalStreak} días</strong>
+                      <span className="text-[11px] text-neutral-500 dark:text-white/60">
+                        Mejor racha anual: <strong className="text-[#1a7bfa] font-mono">{analytics.year.bestGlobalStreak} días</strong>
                       </span>
                     </div>
 
@@ -2023,20 +1905,17 @@ export default function App() {
                           key={m.key}
                           className="h-full flex flex-col items-center justify-end gap-1.5"
                         >
-                          <span className="text-[9px] font-mono text-neutral-500 dark:text-neutral-400 font-bold">{m.pct}%</span>
-                          <div className="w-full h-24 bg-black/5 dark:bg-white/[0.04] rounded-full p-0.5 flex items-end border border-black/5 dark:border-white/5">
+                          <span className="text-[9px] font-mono text-neutral-500 dark:text-white/60 font-bold">{m.pct}%</span>
+                          <div className="w-full h-24 bg-black/[0.04] dark:bg-white/[0.06] rounded-full p-0.5 flex items-end border border-black/[0.06] dark:border-white/[0.1]">
                             <div
-                              style={{ height: `${Math.max(m.pct, 8)}%` }}
-                              className={`w-full rounded-full transition-all duration-700 ${
-                                m.pct >= 80
-                                  ? 'bg-gradient-to-t from-indigo-600 to-purple-500'
-                                  : m.pct >= 50
-                                  ? 'bg-gradient-to-t from-blue-500 to-indigo-500'
-                                  : 'bg-gradient-to-t from-amber-500 to-orange-500'
-                              }`}
+                              style={{
+                                height: `${Math.max(m.pct, 8)}%`,
+                                backgroundColor: m.pct >= 80 ? '#34C759' : m.pct >= 50 ? '#1a7bfa' : '#FF8D28'
+                              }}
+                              className="w-full rounded-full transition-all duration-500"
                             />
                           </div>
-                          <span className="text-[10px] uppercase text-neutral-600 dark:text-neutral-400 font-bold">
+                          <span className="text-[10px] uppercase text-neutral-600 dark:text-white/70 font-bold">
                             {m.label}
                           </span>
                         </div>
@@ -2044,33 +1923,32 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Tarjetas resumen del año */}
                   <div className="grid grid-cols-3 gap-3">
                     <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 block font-bold">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/60 block font-bold">
                         Total Anual
                       </span>
-                      <p className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-white mt-1 font-mono">
+                      <p className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white mt-1 font-mono">
                         {analytics.year.totalCompleted}
                       </p>
                       <span className="text-[11px] text-neutral-500">hábitos cumplidos</span>
                     </div>
 
                     <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-orange-600 dark:text-orange-400 block font-bold">
+                      <span className="text-[10px] uppercase tracking-wider text-[#c55300] dark:text-[#FF9230] block font-bold">
                         Mejor Racha (≥80%)
                       </span>
-                      <p className="text-xl sm:text-2xl font-black text-orange-600 dark:text-orange-400 mt-1 font-mono">
+                      <p className="text-xl sm:text-2xl font-bold text-[#FF8D28] dark:text-[#FF9230] mt-1 font-mono">
                         {analytics.year.bestGlobalStreak}d
                       </p>
                       <span className="text-[11px] text-neutral-500">días consecutivos</span>
                     </div>
 
                     <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block font-bold">
+                      <span className="text-[10px] uppercase tracking-wider text-[#1e7e34] dark:text-[#30D158] block font-bold">
                         Días 100% Perfectos
                       </span>
-                      <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 font-mono">
+                      <p className="text-xl sm:text-2xl font-bold text-[#34C759] dark:text-[#30D158] mt-1 font-mono">
                         {analytics.year.perfectDays}
                       </p>
                       <span className="text-[11px] text-neutral-500">de los últimos 365</span>
@@ -2083,22 +1961,20 @@ export default function App() {
         </div>
       </div>
 
-      {/* =======================================================================
-          MODAL 1: CREAR NUEVO HÁBITO (p-[20px] rounded-[36px] + inner rounded-[16px])
-          ======================================================================= */}
+      {/* MODAL 1: NUEVO HÁBITO */}
       {showNewHabitModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-md p-[20px] rounded-[36px] glass-strong shadow-2xl space-y-4">
+          <div className="w-full max-w-md p-[20px] rounded-[28px] glass-strong space-y-4">
             <div className="p-[16px] rounded-[16px] panel-inner flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase tracking-widest text-indigo-600 dark:text-indigo-400 block font-bold">
+                <span className="text-[10px] uppercase tracking-wider text-[#1a7bfa] block font-bold">
                   Configuración
                 </span>
                 <h3 className="text-base font-bold text-neutral-900 dark:text-white">Añadir Nuevo Hábito</h3>
               </div>
               <button
                 onClick={() => setShowNewHabitModal(false)}
-                className="p-2 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300 transition-all"
+                className="pill-btn glass !w-8 !h-8"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2106,7 +1982,7 @@ export default function App() {
 
             <form onSubmit={handleAddHabit} className="p-[16px] rounded-[16px] panel-inner space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs text-neutral-700 dark:text-neutral-300 font-semibold block px-1">
+                <label className="text-xs text-neutral-700 dark:text-white/70 font-semibold block px-1">
                   Nombre del hábito
                 </label>
                 <input
@@ -2115,12 +1991,12 @@ export default function App() {
                   placeholder="Ej. Meditación matutina 15 min"
                   value={newHabitTitle}
                   onChange={(e) => setNewHabitTitle(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-full bg-black/5 dark:bg-white/[0.06] border border-black/10 dark:border-white/15 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:border-indigo-500"
+                  className="w-full px-4 py-2.5 rounded-full bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.08] dark:border-white/[0.14] text-sm text-neutral-900 dark:text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#1a7bfa]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs text-neutral-700 dark:text-neutral-300 font-semibold block px-1">
+                <label className="text-xs text-neutral-700 dark:text-white/70 font-semibold block px-1">
                   Categoría
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -2134,8 +2010,8 @@ export default function App() {
                         onClick={() => setNewHabitCategory(cat)}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border ${
                           selected
-                            ? `${style.bg} ${style.text} ${style.border} ring-2 ring-indigo-500/40 shadow-sm`
-                            : 'glass text-neutral-600 dark:text-neutral-400'
+                            ? `${style.bg} ${style.text} ${style.border} ring-2 ring-[#1a7bfa]/40 shadow-sm`
+                            : 'glass text-neutral-700 dark:text-white/70'
                         }`}
                       >
                         {cat}
@@ -2146,7 +2022,7 @@ export default function App() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs text-neutral-700 dark:text-neutral-300 font-semibold block px-1">
+                <label className="text-xs text-neutral-700 dark:text-white/70 font-semibold block px-1">
                   Icono
                 </label>
                 <div className="flex items-center gap-2">
@@ -2160,8 +2036,8 @@ export default function App() {
                         onClick={() => setNewHabitIcon(iconKey)}
                         className={`w-10 h-10 rounded-full flex items-center justify-center transition-all border ${
                           selected
-                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-transparent shadow-[0_0_12px_rgba(99,102,241,0.35)]'
-                            : 'glass text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                            ? 'bg-[#1a7bfa] text-white border-transparent shadow-sm'
+                            : 'glass text-neutral-700 dark:text-white/70 hover:text-neutral-900 dark:hover:text-white'
                         }`}
                       >
                         <IconComp className="w-4 h-4" />
@@ -2175,13 +2051,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowNewHabitModal(false)}
-                  className="px-4 py-2.5 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-xs font-semibold text-neutral-700 dark:text-neutral-300"
+                  className="pill glass font-semibold"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white hover:brightness-110 text-xs font-bold shadow-[0_0_15px_rgba(99,102,241,0.35)]"
+                  className="h-10 px-5 rounded-full bg-[#1a7bfa] text-white hover:opacity-90 text-xs font-bold shadow-sm"
                 >
                   Guardar Hábito
                 </button>
@@ -2191,29 +2067,27 @@ export default function App() {
         </div>
       )}
 
-      {/* =======================================================================
-          MODAL 2: ESQUEMA SQL PARA SUPABASE
-          ======================================================================= */}
+      {/* MODAL 2: ESQUEMA SQL */}
       {showSupabaseModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl p-[20px] rounded-[36px] glass-strong shadow-2xl space-y-4">
+          <div className="w-full max-w-2xl p-[20px] rounded-[28px] glass-strong space-y-4">
             <div className="p-[16px] rounded-[16px] panel-inner flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm">
+                <div className="w-9 h-9 rounded-full bg-[#1a7bfa] text-white flex items-center justify-center shadow-sm">
                   <Database className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-neutral-900 dark:text-white">
                     Esquema SQL Listo para Supabase
                   </h3>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  <p className="text-xs text-neutral-500 dark:text-white/60">
                     Copia y pega este script en el SQL Editor de tu proyecto Supabase
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setShowSupabaseModal(false)}
-                className="p-2 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300 transition-all"
+                className="pill-btn glass !w-8 !h-8"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2244,7 +2118,7 @@ export default function App() {
             <div className="flex justify-end">
               <button
                 onClick={() => setShowSupabaseModal(false)}
-                className="px-5 py-2 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-xs font-bold text-neutral-800 dark:text-neutral-200"
+                className="pill glass font-semibold"
               >
                 Cerrar
               </button>

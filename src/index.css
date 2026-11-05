@@ -12,41 +12,77 @@
     --ui-chip-radius: calc(var(--ui-inner-radius) - 8px); /* 8px */
 
     /* Light = "pearl frost": pale-gray glass over a pearl field, dark ink */
-    --glass-bg: rgba(255, 255, 255, 0.75);
-    --glass-bg-strong: rgba(255, 255, 255, 0.9);
-    --glass-border: rgba(0, 0, 0, 0.08);
-    --glass-highlight: rgba(255, 255, 255, 0.8);
-    --glass-depth: 0 12px 36px -10px rgba(99, 102, 241, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
-    --glass-blur: 32px;
-    --ui-field: #f3f4f8;
-    --ui-ink: #0f172a;
-    --ui-ink-2: #334155;
-    --ui-ink-3: #64748b;
-    --ui-hover: rgba(0, 0, 0, 0.05);
-    --ui-pressed: rgba(99, 102, 241, 0.12);
+    --glass-bg: rgba(198, 198, 204, 0.5);
+    --glass-bg-strong: rgba(198, 198, 204, 0.72);
+    --glass-border: rgba(0, 0, 0, 0.07);
+    --glass-highlight: rgba(255, 255, 255, 0.4);
+    --glass-depth: 0 10px 40px -12px rgba(0, 0, 0, 0.18);
+    --glass-blur: 40px;
+    --ui-field: #c8c8cd;
+    --ui-ink: #171717;               /* text primary (neutral-900) */
+    --ui-ink-2: #262626;             /* text secondary, idle icons (neutral-800) */
+    --ui-ink-3: #46464b;             /* text tertiary — the light text floor */
+    --ui-hover: rgba(0, 0, 0, 0.06);
+    --ui-pressed: rgba(0, 0, 0, 0.08);
     --ui-divider: rgba(0, 0, 0, 0.08);
-    --ui-focus: #6366f1;
-    --ui-danger-hover-bg: rgba(239, 68, 68, 0.1);
-    --ui-danger-hover-text: #991b1b;
+    --ui-focus: #1a7bfa;
+    --ui-danger-hover-bg: rgba(255, 56, 60, 0.1);
+    --ui-danger-hover-text: #FF383C;
+
+    /* Apple / SwiftUI System Palette - Light */
+    --sys-accent: #1a7bfa;
+    --sys-red: #FF383C;
+    --sys-orange: #FF8D28;
+    --sys-yellow: #FFCC00;
+    --sys-green: #34C759;
+    --sys-mint: #00C8B3;
+    --sys-teal: #00C3D0;
+    --sys-cyan: #00C0E8;
+    --sys-blue: #0088FF;
+    --sys-indigo: #6155F5;
+    --sys-purple: #CB30E0;
+    --sys-pink: #FF2D55;
+    --sys-brown: #AC7F5E;
   }
 
   .dark {
-    --glass-bg: rgba(20, 20, 26, 0.72);
-    --glass-bg-strong: rgba(22, 22, 30, 0.88);
-    --glass-border: rgba(255, 255, 255, 0.12);
-    --glass-highlight: rgba(255, 255, 255, 0.16);
-    --glass-depth: 0 16px 40px -12px rgba(0, 0, 0, 0.55), 0 0 24px -4px rgba(99, 102, 241, 0.15);
+    /* Dark = "smoke glass": translucent graphite, white ink. */
+    --glass-bg: rgba(30, 30, 32, 0.66);
+    --glass-bg-strong: rgba(30, 30, 32, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-highlight: rgba(255, 255, 255, 0.18);
+    --glass-depth: 0 10px 40px -12px rgba(0, 0, 0, 0.35);
     --glass-blur: 32px;
-    --ui-field: #08080b;
+    --ui-field: #0a0a0c;
     --ui-ink: #ffffff;
     --ui-ink-2: rgba(255, 255, 255, 0.85);
-    --ui-ink-3: rgba(255, 255, 255, 0.65);
-    --ui-hover: rgba(255, 255, 255, 0.06);
-    --ui-pressed: rgba(99, 102, 241, 0.25);
-    --ui-divider: rgba(255, 255, 255, 0.12);
-    --ui-focus: #818cf8;
-    --ui-danger-hover-bg: rgba(239, 68, 68, 0.22);
-    --ui-danger-hover-text: #fca5a5;
+    --ui-ink-3: rgba(255, 255, 255, 0.85);
+    --ui-hover: rgba(0, 0, 0, 0.14);
+    --ui-pressed: rgba(255, 255, 255, 0.1);
+    --ui-divider: rgba(255, 255, 255, 0.14);
+    --ui-focus: #1a7bfa;
+    --ui-danger-hover-bg: rgba(255, 66, 69, 0.22);
+    --ui-danger-hover-text: #FF4245;
+
+    /* Apple / SwiftUI System Palette - Dark */
+    --sys-accent: #1a7bfa;
+    --sys-red: #FF4245;
+    --sys-orange: #FF9230;
+    --sys-yellow: #FFD600;
+    --sys-green: #30D158;
+    --sys-mint: #00DAC3;
+    --sys-teal: #00D2E0;
+    --sys-cyan: #3CD3FE;
+    --sys-blue: #0091FF;
+    --sys-indigo: #6D7CFF;
+    --sys-purple: #DB34F2;
+    --sys-pink: #FF375F;
+    --sys-brown: #B78A66;
+  }
+
+  body {
+    background-color: var(--ui-field);
+    color: var(--ui-ink);
   }
 }
 
@@ -146,6 +182,13 @@
 
 .panel-inner {
   border-radius: var(--ui-inner-radius);
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--glass-border);
+}
+
+.dark .panel-inner {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--glass-border);
 }
 
 .panel-chip {
