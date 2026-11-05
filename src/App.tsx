@@ -294,6 +294,20 @@ export default function App() {
   const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
 
   const [period, setPeriod] = useState<'week' | 'month' | 'year'>('week');
+  const [view, setView] = useState<'hoy' | 'progreso'>(() => {
+    try {
+      return localStorage.getItem('habits-view') === 'progreso' ? 'progreso' : 'hoy';
+    } catch {
+      return 'hoy';
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('habits-view', view);
+    } catch {
+      // almacenamiento bloqueado: la vista dura solo esta sesión
+    }
+  }, [view]);
   const [analyticsHabitFilter, setAnalyticsHabitFilter] = useState('all');
 
   const [showNewHabitModal, setShowNewHabitModal] = useState(false);
@@ -855,10 +869,10 @@ export default function App() {
         />
       )}
 
-      <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-4 md:pt-6 space-y-4">
+      <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-4 md:pt-6 space-y-4 md:space-y-6">
         {/* HEADER — pad 6 + 44px circle r22 = 28 */}
-        <header className="glass rounded-[28px] p-1.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0 pr-2">
+        <header className="glass rounded-[28px] p-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <div className="flex flex-1 lg:flex-none items-center gap-3 min-w-0 pr-2">
             <span className={`size-11 shrink-0 rounded-full ${INSET} grid place-items-center`}>
               <span className="size-2.5 rounded-full bg-gradient-to-br from-sky-500 to-fuchsia-500" />
             </span>
@@ -868,8 +882,21 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1">
-            <span className={`hidden md:inline-flex h-11 items-center gap-2 px-3 text-[11px] ${T3}`}>
+          {/* pad 6 + 32px pill r16 = 22 — en móvil baja a su propia fila */}
+          <div role="radiogroup" aria-label="Vista" className={`order-last lg:order-none w-full lg:w-auto lg:mx-auto grid grid-cols-2 gap-1 rounded-[22px] ${INSET} p-1.5`}>
+            {[
+              { id: 'hoy', label: 'Hoy', Icon: CheckCheck },
+              { id: 'progreso', label: 'Progreso', Icon: BarChart3 }
+            ].map(({ id, label, Icon }) => (
+              <button key={id} role="radio" aria-checked={view === id} aria-pressed={view === id} onClick={() => setView(id as 'hoy' | 'progreso')} className={`pill lg:px-5 ${RING}`}>
+                <Icon className="w-3.5 h-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <span className={`hidden 2xl:inline-flex h-11 items-center gap-2 px-3 text-[11px] ${T3}`}>
               <UserIcon className="w-3.5 h-3.5" />
               <span className="font-mono max-w-[160px] truncate">{currentUser.email}</span>
             </span>
@@ -877,17 +904,18 @@ export default function App() {
             <button
               onClick={() => setShowSupabaseModal(true)}
               title="Ver esquema SQL de Supabase"
-              className={`h-11 inline-flex items-center gap-2 rounded-full px-4 text-[11px] font-semibold ${T2} ${HOVER} transition-colors ${RING}`}
+              aria-label={supabaseConnected ? 'Supabase conectado' : 'Supabase sin conexión'}
+              className={`h-11 min-w-11 inline-flex items-center justify-center gap-2 rounded-full px-0 md:px-4 text-[11px] font-semibold ${T2} ${HOVER} transition-colors ${RING}`}
             >
               {isSyncing ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-900 dark:text-amber-200" />
               ) : (
                 <span className={`size-2 rounded-full ${supabaseConnected ? DOT.success : DOT.idle}`} />
               )}
-              <span>{isSyncing ? 'Sincronizando' : supabaseConnected ? 'Supabase conectado' : 'Supabase sin conexión'}</span>
+              <span className="hidden md:inline">{isSyncing ? 'Sincronizando' : supabaseConnected ? 'Supabase conectado' : 'Supabase sin conexión'}</span>
             </button>
 
-            <div className="dock-divider dock-divider--vertical mx-1" />
+            <div className="hidden sm:block dock-divider dock-divider--vertical mx-1" />
 
             <button
               className="pill-btn"
@@ -898,7 +926,7 @@ export default function App() {
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
-              className="pill-btn"
+              className="pill-btn max-sm:!hidden"
               onClick={() => setShowGeometryGuide((prev) => !prev)}
               aria-label="Guía de geometría"
               title="Guía de geometría"
@@ -909,7 +937,7 @@ export default function App() {
             <button
               className="pill-btn pill-btn--danger"
               aria-label="Cerrar sesión"
-              title="Cerrar sesión"
+              title={`Cerrar sesión (${currentUser.email})`}
               onClick={async () => {
                 await supabase.auth.signOut();
                 setCurrentUser(null);
@@ -921,9 +949,9 @@ export default function App() {
             </button>
 
             {/* 44px en la barra para mantener 6 + 22 = 28 */}
-            <button onClick={openNewHabit} className={`${PRIMARY_BTN} !h-11`}>
+            <button onClick={openNewHabit} aria-label="Nuevo hábito" className={`${PRIMARY_BTN} !h-11 max-sm:!w-11 max-sm:!px-0`}>
               <Plus className="w-4 h-4" />
-              <span>Nuevo hábito</span>
+              <span className="hidden sm:inline">Nuevo hábito</span>
             </button>
           </div>
         </header>
@@ -950,90 +978,10 @@ export default function App() {
           </section>
         )}
 
-        {/* KPI — cada tarjeta es .panel (28/12) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <section aria-label="Ritmo semanal" className="glass panel flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-2 px-2 pt-1">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-sky-900 dark:text-sky-100" />
-                Ritmo semanal
-              </h2>
-              {deltaBadge}
-            </div>
-            <div className="px-2">
-              <div className="flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-tight font-mono tabular-nums">{analytics.week.totalCompleted}</span>
-                <span className={`text-sm ${T3}`}>
-                  / <span className="font-mono tabular-nums">{analytics.week.totalPossible}</span> completados
-                </span>
-              </div>
-              <p className={`text-xs mt-1 ${T3}`}>
-                <span className="font-mono tabular-nums">{analytics.week.perfectDays}</span> de 7 días al 100%
-              </p>
-            </div>
-            {/* .panel-inner text-only: pad 12 */}
-            <div className={`panel-inner ${INSET} p-3 mt-auto flex items-center justify-between text-xs`}>
-              <span className={T3}>Estado del ciclo</span>
-              <span className={`flex items-center gap-2 font-semibold ${analytics.week.overallPct >= 70 ? SIGNAL_TEXT.success : SIGNAL_TEXT.warn}`}>
-                <span className={`size-2 rounded-full ${analytics.week.overallPct >= 70 ? DOT.success : DOT.warn}`} />
-                {analytics.week.overallPct >= 70 ? 'Inercia óptima' : 'En consolidación'}
-              </span>
-            </div>
-          </section>
-
-          <section aria-label="Índice de consistencia" className="glass panel flex items-center justify-between gap-3">
-            <div className="space-y-2 px-2">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-sky-900 dark:text-sky-100" />
-                Consistencia
-              </h2>
-              <div>
-                <p className="text-lg font-semibold">
-                  {analytics[period].overallPct >= 80
-                    ? 'Nivel óptimo'
-                    : analytics[period].overallPct >= 50
-                    ? 'Progreso sólido'
-                    : 'Construyendo inercia'}
-                </p>
-                <p className={`text-xs ${T3}`}>Promedio en {periodDays}</p>
-              </div>
-              <span className={BADGE}>
-                <Zap className="w-3 h-3" />
-                {habits.length} hábitos activos
-              </span>
-            </div>
-            <CircularProgressRing pct={analytics[period].overallPct} size={100} />
-          </section>
-
-          <section aria-label="Racha" className="glass panel flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2 px-2 pt-1">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Flame className="w-4 h-4 text-amber-900 dark:text-amber-200" />
-                Energía y racha
-              </h2>
-            </div>
-            <div className="px-2">
-              <div className="flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-tight font-mono tabular-nums">{analytics.year.currentGlobalStreak}</span>
-                <span className={`text-sm ${T3}`}>días seguidos (≥80%)</span>
-              </div>
-              <p className={`text-xs mt-1 ${T3}`}>
-                Récord anual: <span className={`font-mono tabular-nums font-semibold ${T1}`}>{analytics.year.bestGlobalStreak} días</span>
-              </p>
-            </div>
-            <div className={`panel-inner ${INSET} p-3 mt-auto flex items-center justify-between text-xs`}>
-              <span className={T3}>Cadena de disciplina</span>
-              <span className={`flex items-center gap-2 font-semibold ${analytics.year.currentGlobalStreak > 0 ? SIGNAL_TEXT.warn : T2}`}>
-                <span className={`size-2 rounded-full ${analytics.year.currentGlobalStreak > 0 ? DOT.warn : DOT.idle}`} />
-                {analytics.year.currentGlobalStreak > 0 ? 'Cadena activa' : 'Lista para iniciar'}
-              </span>
-            </div>
-          </section>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {view === 'hoy' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
           {/* REGISTRO DIARIO — pad 12 + fila r28 = 40 */}
-          <section aria-label="Registro diario" className="lg:col-span-5 glass rounded-[40px] p-3 flex flex-col gap-2">
+          <section aria-label="Registro diario" className="lg:col-span-7 glass rounded-[40px] p-3 flex flex-col gap-2">
             <div className="flex items-start justify-between gap-3 px-3 pt-2 pb-1">
               <div className="min-w-0">
                 <span className={SECTION_LABEL}>Registro diario</span>
@@ -1185,8 +1133,90 @@ export default function App() {
             </div>
           </section>
 
-          {/* ANALÍTICAS — .panel: pad 12 + inset r16 = 28 */}
-          <section aria-label="Rendimiento y evolución" className="lg:col-span-7 glass panel flex flex-col gap-3">
+            {/* KPI — cada tarjeta es .panel (28/12) */}
+            <div className="lg:col-span-5 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-4 md:gap-6">
+          <section aria-label="Ritmo semanal" className="glass panel flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-2 px-2 pt-1">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                Ritmo semanal
+              </h2>
+              {deltaBadge}
+            </div>
+            <div className="px-2">
+              <div className="flex items-baseline gap-2">
+                <span className="text-4xl font-semibold tracking-tight font-mono tabular-nums">{analytics.week.totalCompleted}</span>
+                <span className={`text-sm ${T3}`}>
+                  / <span className="font-mono tabular-nums">{analytics.week.totalPossible}</span> completados
+                </span>
+              </div>
+              <p className={`text-xs mt-1 ${T3}`}>
+                <span className="font-mono tabular-nums">{analytics.week.perfectDays}</span> de 7 días al 100%
+              </p>
+            </div>
+            {/* .panel-inner text-only: pad 12 */}
+            <div className={`panel-inner ${INSET} p-3 mt-auto flex items-center justify-between text-xs`}>
+              <span className={T3}>Estado del ciclo</span>
+              <span className={`flex items-center gap-2 font-semibold ${analytics.week.overallPct >= 70 ? SIGNAL_TEXT.success : SIGNAL_TEXT.warn}`}>
+                <span className={`size-2 rounded-full ${analytics.week.overallPct >= 70 ? DOT.success : DOT.warn}`} />
+                {analytics.week.overallPct >= 70 ? 'Inercia óptima' : 'En consolidación'}
+              </span>
+            </div>
+          </section>
+
+          <section aria-label="Índice de consistencia" className="glass panel flex items-center justify-between gap-3">
+            <div className="space-y-2 px-2">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Activity className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                Consistencia
+              </h2>
+              <div>
+                <p className="text-lg font-semibold">
+                  {analytics[period].overallPct >= 80
+                    ? 'Nivel óptimo'
+                    : analytics[period].overallPct >= 50
+                    ? 'Progreso sólido'
+                    : 'Construyendo inercia'}
+                </p>
+                <p className={`text-xs ${T3}`}>Promedio en {periodDays}</p>
+              </div>
+              <span className={BADGE}>
+                <Zap className="w-3 h-3" />
+                {habits.length} hábitos activos
+              </span>
+            </div>
+            <CircularProgressRing pct={analytics[period].overallPct} size={100} />
+          </section>
+
+          <section aria-label="Racha" className="glass panel flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 px-2 pt-1">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Flame className="w-4 h-4 text-amber-900 dark:text-amber-200" />
+                Energía y racha
+              </h2>
+            </div>
+            <div className="px-2">
+              <div className="flex items-baseline gap-2">
+                <span className="text-4xl font-semibold tracking-tight font-mono tabular-nums">{analytics.year.currentGlobalStreak}</span>
+                <span className={`text-sm ${T3}`}>días seguidos (≥80%)</span>
+              </div>
+              <p className={`text-xs mt-1 ${T3}`}>
+                Récord anual: <span className={`font-mono tabular-nums font-semibold ${T1}`}>{analytics.year.bestGlobalStreak} días</span>
+              </p>
+            </div>
+            <div className={`panel-inner ${INSET} p-3 mt-auto flex items-center justify-between text-xs`}>
+              <span className={T3}>Cadena de disciplina</span>
+              <span className={`flex items-center gap-2 font-semibold ${analytics.year.currentGlobalStreak > 0 ? SIGNAL_TEXT.warn : T2}`}>
+                <span className={`size-2 rounded-full ${analytics.year.currentGlobalStreak > 0 ? DOT.warn : DOT.idle}`} />
+                {analytics.year.currentGlobalStreak > 0 ? 'Cadena activa' : 'Lista para iniciar'}
+              </span>
+            </div>
+          </section>
+            </div>
+          </div>
+        ) : (
+          // ANALÍTICAS — .panel: pad 12 + inset r16 = 28
+          <section aria-label="Rendimiento y evolución" className="glass panel flex flex-col gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2 pt-1">
               <div>
                 <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -1216,7 +1246,9 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar px-1">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+              <div className="lg:col-span-4 flex flex-col gap-3">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar lg:flex-wrap lg:overflow-visible px-1">
               <button onClick={() => setAnalyticsHabitFilter('all')} aria-pressed={analyticsHabitFilter === 'all'} className={`pill shrink-0 ${RING}`}>
                 Todos <span className="font-mono tabular-nums">({habits.length})</span>
               </button>
@@ -1248,7 +1280,7 @@ export default function App() {
               <p className={`px-2 pb-1 text-xs leading-relaxed ${T3}`}>{activeFeedback.summary}</p>
 
               {activeFeedback.best && activeFeedback.weakest && habits.length > 1 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
                   {[
                     { label: 'Hábito más fuerte', Icon: Award, h: activeFeedback.best, s: 'success' as const },
                     { label: 'Requiere atención', Icon: AlertCircle, h: activeFeedback.weakest, s: 'warn' as const }
@@ -1270,6 +1302,8 @@ export default function App() {
               )}
             </div>
 
+              </div>
+              <div className="lg:col-span-8 flex flex-col gap-3">
             {/* VISTA SEMANA */}
             {period === 'week' && (
               <>
@@ -1510,8 +1544,10 @@ export default function App() {
                 </div>
               </>
             )}
+              </div>
+            </div>
           </section>
-        </div>
+        )}
       </div>
 
       {/* MODAL: NUEVO HÁBITO — pad 12 + 48px field r24 = 36 */}
