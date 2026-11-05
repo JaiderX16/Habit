@@ -39,25 +39,23 @@ import {
 import { supabase } from './lib/supabase';
 import { AuthView } from './components/AuthView';
 import { useTheme } from './lib/use-theme';
+import {
+  T1, T2, T3, INSET, HAIR, HOVER, PRESSED, RING, SECTION_LABEL, METRIC_LABEL,
+  PRIMARY_BTN, SECONDARY_BTN, INPUT, BADGE, STATUS_BADGE, DOT, SIGNAL_TEXT, CLOSE_BTN
+} from './lib/ui';
 
-// ============================================================================
-// PALETA OFICIAL (Apple / SwiftUI System Palette + Custom #1a7bfa)
-// ============================================================================
-const PALETTE = {
-  accent: '#1a7bfa',
-  red: { light: '#FF383C', dark: '#FF4245' },
-  orange: { light: '#FF8D28', dark: '#FF9230' },
-  yellow: { light: '#FFCC00', dark: '#FFD600' },
-  green: { light: '#34C759', dark: '#30D158' },
-  mint: { light: '#00C8B3', dark: '#00DAC3' },
-  teal: { light: '#00C3D0', dark: '#00D2E0' },
-  cyan: { light: '#00C0E8', dark: '#3CD3FE' },
-  blue: { light: '#0088FF', dark: '#0091FF', custom: '#1a7bfa' },
-  indigo: { light: '#6155F5', dark: '#6D7CFF' },
-  purple: { light: '#CB30E0', dark: '#DB34F2' },
-  pink: { light: '#FF2D55', dark: '#FF375F' },
-  brown: { light: '#AC7F5E', dark: '#B78A66' }
-};
+type Signal = 'success' | 'ok' | 'warn' | 'idle';
+// 100% → éxito, ≥60 → ok, >0 → aviso, 0 → idle
+const statusOf = (pct: number): Signal => (pct === 100 ? 'success' : pct >= 60 ? 'ok' : pct > 0 ? 'warn' : 'idle');
+// Intensidad monocroma para mapas de calor (sin rellenos de acento).
+const heat = (pct: number) =>
+  pct === 0
+    ? `${INSET} ${T3}`
+    : pct < 40
+    ? `bg-neutral-900/15 dark:bg-white/15 ${T1}`
+    : pct < 75
+    ? `bg-neutral-900/40 dark:bg-white/40 ${T1}`
+    : 'bg-neutral-900 text-white dark:bg-white dark:text-black/85';
 
 // ============================================================================
 // UTILIDADES DE FECHAS
@@ -99,59 +97,14 @@ const ICON_MAP: Record<string, any> = {
   Zap
 };
 
-// Categorías mapeadas con la paleta estricta del usuario
-const CATEGORY_STYLES: Record<
-  string,
-  { bg: string; text: string; border: string; dot: string; iconBg: string; hex: string }
-> = {
-  'Salud Física': {
-    bg: 'bg-[#34C759]/10 dark:bg-[#30D158]/15',
-    text: 'text-[#1e7e34] dark:text-[#30D158]',
-    border: 'border-[#34C759]/30 dark:border-[#30D158]/30',
-    dot: 'bg-[#34C759] dark:bg-[#30D158]',
-    iconBg: 'bg-[#34C759]/15 text-[#1e7e34] dark:text-[#30D158]',
-    hex: '#34C759'
-  },
-  Mente: {
-    bg: 'bg-[#6155F5]/10 dark:bg-[#6D7CFF]/15',
-    text: 'text-[#4e42e0] dark:text-[#6D7CFF]',
-    border: 'border-[#6155F5]/30 dark:border-[#6D7CFF]/30',
-    dot: 'bg-[#6155F5] dark:bg-[#6D7CFF]',
-    iconBg: 'bg-[#6155F5]/15 text-[#4e42e0] dark:text-[#6D7CFF]',
-    hex: '#6155F5'
-  },
-  Enfoque: {
-    bg: 'bg-[#1a7bfa]/10 dark:bg-[#0091FF]/15',
-    text: 'text-[#1565c0] dark:text-[#0091FF]',
-    border: 'border-[#1a7bfa]/30 dark:border-[#0091FF]/30',
-    dot: 'bg-[#1a7bfa] dark:bg-[#0091FF]',
-    iconBg: 'bg-[#1a7bfa]/15 text-[#1565c0] dark:text-[#0091FF]',
-    hex: '#1a7bfa'
-  },
-  Vitalidad: {
-    bg: 'bg-[#FF8D28]/10 dark:bg-[#FF9230]/15',
-    text: 'text-[#c55300] dark:text-[#FF9230]',
-    border: 'border-[#FF8D28]/30 dark:border-[#FF9230]/30',
-    dot: 'bg-[#FF8D28] dark:bg-[#FF9230]',
-    iconBg: 'bg-[#FF8D28]/15 text-[#c55300] dark:text-[#FF9230]',
-    hex: '#FF8D28'
-  },
-  Descanso: {
-    bg: 'bg-[#CB30E0]/10 dark:bg-[#DB34F2]/15',
-    text: 'text-[#991ea8] dark:text-[#DB34F2]',
-    border: 'border-[#CB30E0]/30 dark:border-[#DB34F2]/30',
-    dot: 'bg-[#CB30E0] dark:bg-[#DB34F2]',
-    iconBg: 'bg-[#CB30E0]/15 text-[#991ea8] dark:text-[#DB34F2]',
-    hex: '#CB30E0'
-  },
-  General: {
-    bg: 'bg-[#00C3D0]/10 dark:bg-[#00D2E0]/15',
-    text: 'text-[#008198] dark:text-[#00D2E0]',
-    border: 'border-[#00C3D0]/30 dark:border-[#00D2E0]/30',
-    dot: 'bg-[#00C3D0] dark:bg-[#00D2E0]',
-    iconBg: 'bg-[#00C3D0]/15 text-[#008198] dark:text-[#00D2E0]',
-    hex: '#00C3D0'
-  }
+// Categoría = punto de señal + palabra (nunca relleno).
+const CATEGORY_DOT: Record<string, string> = {
+  'Salud Física': 'bg-emerald-700 dark:bg-emerald-300',
+  Mente: 'bg-indigo-700 dark:bg-indigo-300',
+  Enfoque: 'bg-sky-700 dark:bg-sky-300',
+  Vitalidad: 'bg-amber-800 dark:bg-amber-300',
+  Descanso: 'bg-fuchsia-700 dark:bg-fuchsia-300',
+  General: 'bg-cyan-700 dark:bg-cyan-300'
 };
 
 // ============================================================================
@@ -202,56 +155,31 @@ async function syncLogToSupabase(habitId: string, dateKey: string, completed: bo
   }
 }
 
-// ============================================================================
-// COMPONENTE: INDICADOR CIRCULAR (Sin neón, con color de sistema #1a7bfa)
-// ============================================================================
-function CircularProgressRing({
-  pct,
-  size = 104,
-  strokeWidth = 8,
-  strokeColor = '#1a7bfa'
-}: {
-  pct: number;
-  size?: number;
-  strokeWidth?: number;
-  strokeColor?: string;
-}) {
+function CircularProgressRing({ pct, size = 104, strokeWidth = 6 }: { pct: number; size?: number; strokeWidth?: number }) {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (pct / 100) * circumference;
 
   return (
     <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="rotate-[-90deg]">
+      <svg width={size} height={size} className="rotate-[-90deg]" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke="currentColor" strokeWidth={strokeWidth} fill="transparent" className="text-black/[0.10] dark:text-white/[0.20]" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           stroke="currentColor"
           strokeWidth={strokeWidth}
-          fill="transparent"
-          className="text-black/[0.08] dark:text-white/[0.12]"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          stroke={strokeColor}
-          strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
           fill="transparent"
-          className="transition-all duration-700 ease-out"
+          className="text-sky-700 dark:text-sky-300 transition-all duration-700 ease-out"
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white font-mono tabular-nums">
-          {pct}%
-        </span>
-        <span className="text-[9px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-white/60">
-          Tasa
-        </span>
+        <span className={`text-xl font-semibold tracking-tight font-mono tabular-nums ${T1}`}>{pct}%</span>
+        <span className={`text-[10px] font-semibold uppercase tracking-wider ${T3}`}>Tasa</span>
       </div>
     </div>
   );
@@ -878,8 +806,8 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#c8c8cd] dark:bg-[#0a0a0c] flex items-center justify-center text-neutral-900 dark:text-white font-sans">
-        <Loader2 className="w-8 h-8 animate-spin text-[#1a7bfa]" />
+      <div className="min-h-screen grid place-items-center">
+        <Loader2 aria-label="Cargando" className={`w-6 h-6 animate-spin ${T2}`} />
       </div>
     );
   }
@@ -888,290 +816,252 @@ export default function App() {
     return <AuthView onSuccess={() => {}} />;
   }
 
+  const periodDays = period === 'week' ? '7 días' : period === 'month' ? '30 días' : '365 días';
+  const deltaUp = analytics.week.delta >= 0;
+  const deltaBadge = (
+    <span className={`${STATUS_BADGE} shrink-0 ${deltaUp ? SIGNAL_TEXT.success : SIGNAL_TEXT.danger}`}>
+      {deltaUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+      <span className="font-mono tabular-nums">
+        {deltaUp ? '+' : ''}
+        {analytics.week.delta}%
+      </span>
+      <span>vs sem. previa</span>
+    </span>
+  );
+  const kpi = (label: string, value: React.ReactNode, caption: string, signal?: Signal) => (
+    // .panel-inner text-only: pad 12
+    <div className={`panel-inner ${INSET} p-3`}>
+      <span className={`${METRIC_LABEL} flex items-center gap-2`}>
+        {signal && <span className={`size-2 rounded-full ${DOT[signal]}`} />}
+        {label}
+      </span>
+      <p className={`text-2xl font-semibold mt-1 font-mono tabular-nums ${T1}`}>{value}</p>
+      <span className={`text-xs ${T3}`}>{caption}</span>
+    </div>
+  );
+  const openNewHabit = () => setShowNewHabitModal(true);
+
   return (
-    <div className="min-h-screen bg-[#c8c8cd] dark:bg-[#0a0a0c] text-neutral-900 dark:text-white font-sans antialiased pb-20 transition-colors duration-200">
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 space-y-6">
-        {/* =====================================================================
-            HEADER SUPERIOR (Memoria Spot UI Floating HUD)
-            ===================================================================== */}
-        <header className="p-[20px] rounded-[32px] glass flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-11 h-11 rounded-[16px] bg-[#1a7bfa] text-white flex items-center justify-center shadow-sm shrink-0">
-              <Layers className="w-5 h-5 stroke-[2.2]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-[#1a7bfa] font-bold">
-                  HABITS // OS
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#1a7bfa]/10 text-[#1a7bfa] border border-[#1a7bfa]/20">
-                  Memoria Spot UI
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 dark:text-white mt-0.5">
-                Arquitectura de Hábitos & Feedback
-              </h1>
+    <div className={`relative min-h-screen pb-20 ${T1}`}>
+      {/* Orbes suaves: dan algo que esmerilar al vidrio en una página con scroll */}
+      <div aria-hidden className="pointer-events-none fixed -top-40 -left-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
+      <div aria-hidden className="pointer-events-none fixed -bottom-40 -right-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
+
+      {isSyncing && (
+        <div
+          role="progressbar"
+          aria-label="Sincronizando con Supabase"
+          className="fixed top-0 inset-x-0 z-[1000] h-0.5 animate-pulse bg-gradient-to-r from-sky-600 via-indigo-500 to-fuchsia-600 shadow-[0_0_8px_rgba(2,132,199,0.35)] dark:from-sky-400 dark:via-indigo-400 dark:to-fuchsia-400 dark:shadow-[0_0_10px_rgba(56,189,248,0.6)]"
+        />
+      )}
+
+      <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-4 md:pt-6 space-y-4">
+        {/* HEADER — pad 6 + 44px circle r22 = 28 */}
+        <header className="glass rounded-[28px] p-1.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0 pr-2">
+            <span className={`size-11 shrink-0 rounded-full ${INSET} grid place-items-center`}>
+              <span className="size-2.5 rounded-full bg-gradient-to-br from-sky-500 to-fuchsia-500" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-sm font-semibold uppercase tracking-wider truncate">Habits // OS</h1>
+              <p className={`text-[11px] truncate ${T3}`}>Arquitectura de hábitos y feedback</p>
             </div>
           </div>
 
-          {/* Botonera superior con Theme Toggle */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              title={theme === 'dark' ? 'Cambiar a modo claro (Pearl Frost)' : 'Cambiar a modo oscuro (Smoke Glass)'}
-              className="pill-btn glass"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-[#FFD600]" />
-              ) : (
-                <Moon className="w-4 h-4 text-[#1a7bfa]" />
-              )}
-            </button>
-
-            <button
-              onClick={() => setShowGeometryGuide((prev) => !prev)}
-              className={`pill text-xs transition-all ${
-                showGeometryGuide
-                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-black font-semibold'
-                  : 'glass text-neutral-800 dark:text-white/85'
-              }`}
-            >
-              <Info className="w-3.5 h-3.5" />
-              <span>Geometría</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-1">
+            <span className={`hidden md:inline-flex h-11 items-center gap-2 px-3 text-[11px] ${T3}`}>
+              <UserIcon className="w-3.5 h-3.5" />
+              <span className="font-mono max-w-[160px] truncate">{currentUser.email}</span>
+            </span>
 
             <button
               onClick={() => setShowSupabaseModal(true)}
-              className={`pill text-xs border transition-all ${
-                supabaseConnected
-                  ? 'bg-[#34C759]/10 text-[#1e7e34] dark:text-[#30D158] border-[#34C759]/30'
-                  : 'glass text-neutral-800 dark:text-white/85'
-              }`}
+              title="Ver esquema SQL de Supabase"
+              className={`h-11 inline-flex items-center gap-2 rounded-full px-4 text-[11px] font-semibold ${T2} ${HOVER} transition-colors ${RING}`}
             >
               {isSyncing ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-400" />
-              ) : supabaseConnected ? (
-                <span className="w-2 h-2 rounded-full bg-[#34C759] dark:bg-[#30D158]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-900 dark:text-amber-200" />
               ) : (
-                <Database className="w-3.5 h-3.5 text-neutral-400" />
+                <span className={`size-2 rounded-full ${supabaseConnected ? DOT.success : DOT.idle}`} />
               )}
-              <span>{supabaseConnected ? 'Supabase Conectado' : 'SQL Supabase'}</span>
+              <span>{isSyncing ? 'Sincronizando' : supabaseConnected ? 'Supabase conectado' : 'Supabase sin conexión'}</span>
             </button>
 
-            {/* Usuario autenticado y Salir */}
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full glass text-xs text-neutral-800 dark:text-white/85">
-              <UserIcon className="w-3.5 h-3.5 text-[#1a7bfa]" />
-              <span className="font-mono text-[11px] max-w-[130px] truncate">{currentUser.email}</span>
-            </div>
+            <div className="dock-divider dock-divider--vertical mx-1" />
 
             <button
+              className="pill-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              className="pill-btn"
+              onClick={() => setShowGeometryGuide((prev) => !prev)}
+              aria-label="Guía de geometría"
+              title="Guía de geometría"
+              aria-pressed={showGeometryGuide}
+            >
+              <Info className="w-4 h-4" />
+            </button>
+            <button
+              className="pill-btn pill-btn--danger"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
               onClick={async () => {
                 await supabase.auth.signOut();
                 setCurrentUser(null);
                 setHabits([]);
                 setLogs({});
               }}
-              title="Cerrar sesión"
-              className="pill-btn glass pill-btn--danger"
             >
               <LogOut className="w-4 h-4" />
             </button>
 
-            <button
-              onClick={() => setShowNewHabitModal(true)}
-              className="h-10 px-5 rounded-full text-xs font-semibold bg-[#1a7bfa] text-white hover:opacity-90 transition-all flex items-center gap-2 shadow-sm active:scale-95"
-            >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Nuevo Hábito</span>
+            {/* 44px en la barra para mantener 6 + 22 = 28 */}
+            <button onClick={openNewHabit} className={`${PRIMARY_BTN} !h-11`}>
+              <Plus className="w-4 h-4" />
+              <span>Nuevo hábito</span>
             </button>
           </div>
         </header>
 
-        {/* Guía geométrica */}
+        {/* GUÍA — .panel: pad 12 + inset r16 = 28 */}
         {showGeometryGuide && (
-          <div className="p-[20px] rounded-[28px] glass-strong border border-black/[0.08] dark:border-white/[0.14] animate-fadeIn">
-            <div className="p-[16px] rounded-[16px] panel-inner flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-900 dark:text-white">
-                  <span>Regla Concéntrica Memoria Spot UI</span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#1a7bfa] text-white text-[10px] font-bold">
-                    outer = inner + padding
-                  </span>
-                </div>
-                <p className="text-xs text-neutral-600 dark:text-white/70 leading-relaxed max-w-3xl">
-                  Superficies neutrales monocromáticas (vidrio esmerilado pearl frost / smoke glass) sin neón. Los colores de la paleta del sistema actúan exclusivamente como señales funcionales.
-                </p>
-              </div>
-              <button
-                onClick={() => setShowGeometryGuide(false)}
-                className="pill glass font-semibold"
-              >
-                Entendido
+          <section aria-label="Guía de geometría" className="glass panel animate-fadeIn">
+            <div className="flex items-center justify-between gap-3 mb-2 pl-2">
+              <span className="text-sm font-semibold flex items-center gap-2 flex-wrap">
+                <Info className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                Regla concéntrica
+                <span className={BADGE}>outer = inner + padding</span>
+              </span>
+              <button aria-label="Cerrar guía" onClick={() => setShowGeometryGuide(false)} className={CLOSE_BTN}>
+                <X className="w-4 h-4" />
               </button>
             </div>
-          </div>
+            {/* .panel-inner text-only: pad 12 */}
+            <p className={`panel-inner ${INSET} p-3 text-xs leading-relaxed ${T3}`}>
+              Superficies neutras de vidrio (pearl frost / smoke glass). El color solo aparece como señal —
+              puntos, iconos, anillos y líneas— siempre acompañado de palabras. Panel 28 → grupo 16 → chip 8;
+              barra 6 + 22 = 28; fila 8 + 20 = 28; contenedor de filas 12 + 28 = 40.
+            </p>
+          </section>
         )}
 
-        {/* =====================================================================
-            HERO KPI ROW: 3 TARJETAS CON LA PALETA OFICIAL DEL SISTEMA
-            ===================================================================== */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* TARJETA 1: RITMO SEMANAL */}
-          <div className="p-[20px] rounded-[28px] glass flex flex-col justify-between space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-white/60">
-                Ritmo Semanal
-              </span>
-              <div
-                className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border ${
-                  analytics.week.delta >= 0
-                    ? 'bg-[#34C759]/10 text-[#1e7e34] dark:text-[#30D158] border-[#34C759]/30'
-                    : 'bg-[#FF383C]/10 text-[#c21b20] dark:text-[#FF4245] border-[#FF383C]/30'
-                }`}
-              >
-                {analytics.week.delta >= 0 ? (
-                  <>
-                    <TrendingUp className="w-3.5 h-3.5" />
-                    <span>+{analytics.week.delta}% vs sem. previa</span>
-                  </>
-                ) : (
-                  <>
-                    <TrendingDown className="w-3.5 h-3.5" />
-                    <span>{analytics.week.delta}% vs sem. previa</span>
-                  </>
-                )}
-              </div>
+        {/* KPI — cada tarjeta es .panel (28/12) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <section aria-label="Ritmo semanal" className="glass panel flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-2 px-2 pt-1">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                Ritmo semanal
+              </h2>
+              {deltaBadge}
             </div>
-
-            <div className="space-y-1">
+            <div className="px-2">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 dark:text-white font-mono tabular-nums">
-                  {analytics.week.totalCompleted}
-                </span>
-                <span className="text-sm font-medium text-neutral-500 dark:text-white/60">
-                  / {analytics.week.totalPossible} completados
+                <span className="text-4xl font-semibold tracking-tight font-mono tabular-nums">{analytics.week.totalCompleted}</span>
+                <span className={`text-sm ${T3}`}>
+                  / <span className="font-mono tabular-nums">{analytics.week.totalPossible}</span> completados
                 </span>
               </div>
-              <p className="text-xs text-neutral-600 dark:text-white/70">
-                {analytics.week.perfectDays} de 7 días al 100% de cumplimiento
+              <p className={`text-xs mt-1 ${T3}`}>
+                <span className="font-mono tabular-nums">{analytics.week.perfectDays}</span> de 7 días al 100%
               </p>
             </div>
-
-            <div className="p-[10px] rounded-[14px] panel-inner flex items-center justify-between text-xs">
-              <span className="text-neutral-500 dark:text-white/60 font-medium">Estado del ciclo</span>
-              <span className="font-semibold text-[#1a7bfa] flex items-center gap-1">
-                <Activity className="w-3 h-3" />
-                <span>{analytics.week.overallPct >= 70 ? 'Inercia Óptima' : 'En Consolidación'}</span>
+            {/* .panel-inner text-only: pad 12 */}
+            <div className={`panel-inner ${INSET} p-3 mt-auto flex items-center justify-between text-xs`}>
+              <span className={T3}>Estado del ciclo</span>
+              <span className={`flex items-center gap-2 font-semibold ${analytics.week.overallPct >= 70 ? SIGNAL_TEXT.success : SIGNAL_TEXT.warn}`}>
+                <span className={`size-2 rounded-full ${analytics.week.overallPct >= 70 ? DOT.success : DOT.warn}`} />
+                {analytics.week.overallPct >= 70 ? 'Inercia óptima' : 'En consolidación'}
               </span>
             </div>
-          </div>
+          </section>
 
-          {/* TARJETA 2: GAUGE CIRCULAR CON #1a7bfa */}
-          <div className="p-[20px] rounded-[28px] glass flex items-center justify-between gap-4">
-            <div className="space-y-2">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-white/60 block">
-                Índice de Consistencia
-              </span>
+          <section aria-label="Índice de consistencia" className="glass panel flex items-center justify-between gap-3">
+            <div className="space-y-2 px-2">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Activity className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                Consistencia
+              </h2>
               <div>
-                <h3 className="text-lg font-bold text-neutral-900 dark:text-white">
+                <p className="text-lg font-semibold">
                   {analytics[period].overallPct >= 80
-                    ? 'Nivel Óptimo'
+                    ? 'Nivel óptimo'
                     : analytics[period].overallPct >= 50
-                    ? 'Progreso Sólido'
-                    : 'Construyendo Inercia'}
-                </h3>
-                <p className="text-xs text-neutral-500 dark:text-white/60 mt-0.5">
-                  Promedio en {period === 'week' ? '7 días' : period === 'month' ? '30 días' : '365 días'}
+                    ? 'Progreso sólido'
+                    : 'Construyendo inercia'}
                 </p>
+                <p className={`text-xs ${T3}`}>Promedio en {periodDays}</p>
               </div>
-
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#1a7bfa]/10 text-[#1a7bfa] border border-[#1a7bfa]/20">
+              <span className={BADGE}>
                 <Zap className="w-3 h-3" />
-                <span>{habits.length} hábitos activos</span>
-              </div>
-            </div>
-
-            <CircularProgressRing
-              pct={analytics[period].overallPct}
-              size={100}
-              strokeWidth={8}
-              strokeColor="#1a7bfa"
-            />
-          </div>
-
-          {/* TARJETA 3: RACHA ACTIVA CON ACENTO ORANGE #FF8D28 */}
-          <div className="p-[20px] rounded-[28px] glass flex flex-col justify-between space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[#FF8D28] dark:text-[#FF9230]">
-                Energía & Racha
+                {habits.length} hábitos activos
               </span>
-              <div className="w-8 h-8 rounded-full bg-[#FF8D28]/15 dark:bg-[#FF9230]/20 text-[#FF8D28] dark:text-[#FF9230] flex items-center justify-center">
-                <Flame className="w-4 h-4 fill-current" />
-              </div>
             </div>
+            <CircularProgressRing pct={analytics[period].overallPct} size={100} />
+          </section>
 
-            <div className="space-y-1">
+          <section aria-label="Racha" className="glass panel flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 px-2 pt-1">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Flame className="w-4 h-4 text-amber-900 dark:text-amber-200" />
+                Energía y racha
+              </h2>
+            </div>
+            <div className="px-2">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-900 dark:text-white font-mono tabular-nums">
-                  {analytics.year.currentGlobalStreak}
-                </span>
-                <span className="text-sm font-medium text-neutral-500 dark:text-white/60">
-                  días seguidos (≥80%)
-                </span>
+                <span className="text-4xl font-semibold tracking-tight font-mono tabular-nums">{analytics.year.currentGlobalStreak}</span>
+                <span className={`text-sm ${T3}`}>días seguidos (≥80%)</span>
               </div>
-              <p className="text-xs text-neutral-600 dark:text-white/70">
-                Récord anual histórico: <strong className="text-neutral-900 dark:text-white font-mono">{analytics.year.bestGlobalStreak} días</strong>
+              <p className={`text-xs mt-1 ${T3}`}>
+                Récord anual: <span className={`font-mono tabular-nums font-semibold ${T1}`}>{analytics.year.bestGlobalStreak} días</span>
               </p>
             </div>
-
-            <div className="p-[10px] rounded-[14px] bg-[#FF8D28]/10 dark:bg-[#FF9230]/15 border border-[#FF8D28]/25 flex items-center justify-between text-xs">
-              <span className="text-[#c55300] dark:text-[#FF9230] font-medium">Cadena de disciplina</span>
-              <span className="font-bold text-[#c55300] dark:text-[#FF9230]">
-                {analytics.year.currentGlobalStreak > 0 ? '¡Cadena Activa!' : 'Lista para iniciar'}
+            <div className={`panel-inner ${INSET} p-3 mt-auto flex items-center justify-between text-xs`}>
+              <span className={T3}>Cadena de disciplina</span>
+              <span className={`flex items-center gap-2 font-semibold ${analytics.year.currentGlobalStreak > 0 ? SIGNAL_TEXT.warn : T2}`}>
+                <span className={`size-2 rounded-full ${analytics.year.currentGlobalStreak > 0 ? DOT.warn : DOT.idle}`} />
+                {analytics.year.currentGlobalStreak > 0 ? 'Cadena activa' : 'Lista para iniciar'}
               </span>
             </div>
-          </div>
+          </section>
         </div>
 
-        {/* =====================================================================
-            GRID PRINCIPAL: CHECK-IN DIARIO & GRÁFICO DE LÍNEA PURA
-            ===================================================================== */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* COLUMNA IZQUIERDA: REGISTRO DIARIO (5 cols) */}
-          <section className="lg:col-span-5 p-[20px] rounded-[32px] glass space-y-4">
-            <div className="p-[16px] rounded-[16px] panel-inner flex items-center justify-between">
-              <div>
-                <span className="text-[10px] uppercase tracking-widest text-neutral-500 dark:text-white/60 block font-semibold">
-                  Registro Diario
-                </span>
-                <h2 className="text-lg font-bold capitalize text-neutral-900 dark:text-white mt-0.5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* REGISTRO DIARIO — pad 12 + fila r28 = 40 */}
+          <section aria-label="Registro diario" className="lg:col-span-5 glass rounded-[40px] p-3 flex flex-col gap-2">
+            <div className="flex items-start justify-between gap-3 px-3 pt-2 pb-1">
+              <div className="min-w-0">
+                <span className={SECTION_LABEL}>Registro diario</span>
+                <h2 className="text-sm font-semibold capitalize mt-0.5 truncate">
                   {selectedDateKey === todayKey ? 'Hoy · ' : ''}
                   {selectedDayInfo.fullLabel}
                 </h2>
               </div>
-
-              <div className="px-3 py-1.5 rounded-full bg-[#1a7bfa] text-white text-xs font-bold tracking-tight font-mono shadow-sm">
-                {selectedDayInfo.completed}/{selectedDayInfo.total} · {selectedDayInfo.pct}%
-              </div>
+              <span className={`${STATUS_BADGE} shrink-0 ${T1}`}>
+                <span className={`size-2 rounded-full ${DOT[statusOf(selectedDayInfo.pct)]}`} />
+                <span className="font-mono tabular-nums">
+                  {selectedDayInfo.completed}/{selectedDayInfo.total} · {selectedDayInfo.pct}%
+                </span>
+              </span>
             </div>
 
-            {/* Selector rápido de 7 días */}
-            <div className="p-[12px] rounded-[16px] panel-inner">
-              <div className="flex items-center justify-between mb-2 px-1">
-                <span className="text-[11px] text-neutral-600 dark:text-white/70 font-medium">
-                  Selecciona un día
-                </span>
+            {/* .panel-inner: pad 8 + chip r8 = 16 */}
+            <div className={`panel-inner ${INSET} p-2`}>
+              <div className="flex items-center justify-between h-8 mb-1 px-1">
+                <span className={METRIC_LABEL}>Selecciona un día</span>
                 {selectedDateKey !== todayKey && (
-                  <button
-                    onClick={() => setSelectedDateKey(todayKey)}
-                    className="px-2.5 py-0.5 rounded-full glass hover:bg-black/5 dark:hover:bg-white/10 text-[10px] text-[#1a7bfa] font-semibold transition-all"
-                  >
-                    Volver a Hoy
+                  <button onClick={() => setSelectedDateKey(todayKey)} className={`pill ${RING}`}>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Volver a hoy
                   </button>
                 )}
               </div>
-
-              <div className="grid grid-cols-7 gap-1.5">
+              <div className="grid grid-cols-7 gap-1">
                 {last7Days.map((d) => {
                   const isSelected = d.key === selectedDateKey;
                   const stat = getDayCompletion(d.key, 'all');
@@ -1179,158 +1069,97 @@ export default function App() {
                     <button
                       key={d.key}
                       onClick={() => setSelectedDateKey(d.key)}
-                      className={`py-2 px-1 rounded-full flex flex-col items-center justify-center transition-all ${
-                        isSelected
-                          ? 'bg-[#1a7bfa] text-white font-semibold shadow-sm'
-                          : 'glass hover:bg-black/[0.06] dark:hover:bg-black/[0.14] text-neutral-700 dark:text-white/85'
-                      }`}
+                      aria-pressed={isSelected}
+                      aria-label={`${d.fullLabel}: ${stat.pct}%`}
+                      className={`panel-chip h-16 flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                        isSelected ? `${PRESSED} ${T1}` : `${T2} ${HOVER}`
+                      } ${RING}`}
                     >
-                      <span className={`text-[9px] uppercase font-bold ${isSelected ? 'text-white/80' : 'text-neutral-500'}`}>
-                        {d.dayNameShort.slice(0, 2)}
-                      </span>
-                      <span className="text-xs font-bold mt-0.5 font-mono">{d.dayNumber}</span>
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full mt-1 ${
-                          stat.pct === 100
-                            ? isSelected
-                              ? 'bg-white'
-                              : 'bg-[#34C759]'
-                            : stat.pct > 0
-                            ? isSelected
-                              ? 'bg-white/70'
-                              : 'bg-[#FF8D28]'
-                            : 'bg-transparent'
-                        }`}
-                      />
+                      <span className={`text-[10px] font-semibold uppercase tracking-wider ${T3}`}>{d.dayNameShort.slice(0, 2)}</span>
+                      <span className="text-sm font-semibold font-mono tabular-nums">{d.dayNumber}</span>
+                      <span className={`size-1.5 rounded-full ${stat.pct > 0 ? DOT[statusOf(stat.pct)] : 'bg-transparent'}`} />
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Lista de Hábitos */}
-            <div className="space-y-3">
-              {habits.length === 0 ? (
-                <div className="p-[28px] rounded-[16px] panel-inner border-dashed text-center space-y-4">
-                  <div className="w-12 h-12 rounded-full bg-[#1a7bfa]/10 text-[#1a7bfa] flex items-center justify-center mx-auto">
-                    <Target className="w-6 h-6 stroke-[1.8]" />
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-bold text-neutral-900 dark:text-white">
-                      Comienza tu sistema de hábitos
-                    </h3>
-                    <p className="text-xs text-neutral-500 dark:text-white/60 max-w-xs mx-auto leading-relaxed">
-                      Crea tu primer hábito diario para comenzar tu racha.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setShowNewHabitModal(true)}
-                    className="px-5 py-2.5 rounded-full bg-[#1a7bfa] text-white hover:opacity-90 text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all"
-                  >
-                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>Crear mi primer hábito</span>
-                  </button>
+            {habits.length === 0 ? (
+              <div className="rounded-[28px] border-2 border-dashed border-black/[0.10] dark:border-white/[0.18] p-5 text-center space-y-3">
+                <Target className={`w-6 h-6 mx-auto ${T2}`} />
+                <div>
+                  <h3 className="text-sm font-medium">Comienza tu sistema de hábitos</h3>
+                  <p className={`text-xs ${T3}`}>Crea tu primer hábito diario para empezar tu racha.</p>
                 </div>
-              ) : (
-                habits.map((habit) => {
+                <button onClick={openNewHabit} className={SECONDARY_BTN}>
+                  <Plus className="w-4 h-4" />
+                  Crear mi primer hábito
+                </button>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {habits.map((habit) => {
                   const IconComponent = ICON_MAP[habit.icon] || Target;
                   const isDone = Boolean(logs[selectedDateKey]?.[habit.id]);
                   const streak = getHabitStreak(habit.id);
-                  const catStyle = CATEGORY_STYLES[habit.category] || CATEGORY_STYLES['General'];
 
                   return (
-                    <div
-                      key={habit.id}
-                      className="p-[16px] rounded-[16px] panel-inner transition-all space-y-3"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className={`w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 ${
-                              isDone
-                                ? 'bg-[#34C759] dark:bg-[#30D158] text-white'
-                                : catStyle.iconBg
-                            }`}
-                          >
-                            <IconComponent className="w-5 h-5" />
-                          </div>
-
-                          <div className="min-w-0">
-                            <h3
-                              className={`text-sm font-semibold truncate ${
-                                isDone ? 'text-neutral-900 dark:text-white line-through opacity-70' : 'text-neutral-900 dark:text-white'
-                              }`}
-                            >
-                              {habit.title}
-                            </h3>
-
-                            <div className="flex items-center gap-2 mt-1 flex-wrap">
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${catStyle.bg} ${catStyle.text} ${catStyle.border} flex items-center gap-1`}
-                              >
-                                <span className={`w-1.5 h-1.5 rounded-full ${catStyle.dot}`} />
-                                <span>{habit.category}</span>
-                              </span>
-
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#c55300] dark:text-[#FF9230] bg-[#FF8D28]/10 dark:bg-[#FF9230]/15 px-2 py-0.5 rounded-full border border-[#FF8D28]/25">
-                                <Flame className="w-3 h-3 fill-current" />
-                                <span>{streak}d racha</span>
-                              </span>
-                            </div>
+                    // pad 8 + 40px circle r20 = 28
+                    <li key={habit.id} className={`rounded-[28px] p-2 ${INSET} border ${HAIR}`}>
+                      <div className="flex items-center gap-3">
+                        <span className={`size-10 shrink-0 rounded-full grid place-items-center bg-black/[0.05] dark:bg-white/[0.06] ${T2}`}>
+                          <IconComponent className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <h3 className={`text-sm font-medium truncate ${isDone ? `line-through ${T3}` : T1}`}>{habit.title}</h3>
+                          <div className={`flex items-center gap-3 mt-0.5 text-xs ${T3}`}>
+                            <span className="flex items-center gap-1.5 min-w-0">
+                              <span className={`size-1.5 shrink-0 rounded-full ${CATEGORY_DOT[habit.category] || CATEGORY_DOT.General}`} />
+                              <span className="truncate">{habit.category}</span>
+                            </span>
+                            <span className="flex items-center gap-1 shrink-0">
+                              <Flame className="w-3.5 h-3.5 text-amber-900 dark:text-amber-200" />
+                              <span className="font-mono tabular-nums">{streak}d</span> racha
+                            </span>
                           </div>
                         </div>
-
-                        {/* Botón Píldora de Check-in */}
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            onClick={() => toggleHabit(habit.id, selectedDateKey)}
-                            className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
-                              isDone
-                                ? 'bg-[#34C759] dark:bg-[#30D158] text-white shadow-sm'
-                                : 'glass hover:border-[#1a7bfa]/40 text-neutral-800 dark:text-white/85'
-                            }`}
-                          >
-                            {isDone ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                <span>Hecho</span>
-                              </>
-                            ) : (
-                              <>
-                                <Circle className="w-3.5 h-3.5 text-neutral-400" />
-                                <span>Marcar</span>
-                              </>
-                            )}
-                          </button>
-
-                          <button
-                            onClick={() => handleDeleteHabit(habit.id)}
-                            title="Eliminar hábito"
-                            className="pill-btn !w-8 !h-8 pill-btn--danger"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                        <button
+                          onClick={() => toggleHabit(habit.id, selectedDateKey)}
+                          aria-pressed={isDone}
+                          aria-label={isDone ? `Desmarcar ${habit.title}` : `Marcar ${habit.title} como hecho`}
+                          title={isDone ? 'Hecho' : 'Marcar'}
+                          className={`size-10 shrink-0 rounded-full grid place-items-center transition-all duration-150 active:scale-[0.94] ${RING} ${
+                            isDone
+                              ? 'bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-black/85 dark:hover:bg-white/90'
+                              : `border border-black/[0.10] dark:border-white/[0.18] ${T3} hover:text-neutral-900 dark:hover:text-white ${HOVER}`
+                          }`}
+                        >
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteHabit(habit.id)}
+                          aria-label={`Eliminar ${habit.title}`}
+                          title="Eliminar hábito"
+                          className="pill-btn pill-btn--danger !size-10 shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
 
-                      {/* Mini historial 7D */}
-                      <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.1] flex items-center justify-between">
-                        <span className="text-[10px] text-neutral-500 dark:text-white/60 uppercase tracking-wider font-semibold">
-                          Últimos 7 días
-                        </span>
-                        <div className="flex items-center gap-1.5">
+                      <div className={`mt-2 mx-1 pt-2 border-t ${HAIR} flex items-center justify-between gap-2`}>
+                        <span className={`text-[10px] font-semibold uppercase tracking-wider ${T3}`}>Últimos 7 días</span>
+                        <div className="flex items-center gap-1">
                           {last7Days.map((d) => {
                             const doneOnDay = Boolean(logs[d.key]?.[habit.id]);
-                            const isCurrentDay = d.key === selectedDateKey;
                             return (
                               <button
                                 key={d.key}
                                 onClick={() => toggleHabit(habit.id, d.key)}
-                                className={`h-5 px-2 rounded-full text-[10px] font-bold transition-all ${
-                                  doneOnDay
-                                    ? 'bg-[#34C759] dark:bg-[#30D158] text-white'
-                                    : 'bg-black/[0.04] dark:bg-white/[0.06] text-neutral-400'
-                                } ${isCurrentDay ? 'ring-1.5 ring-[#1a7bfa]' : ''}`}
+                                aria-pressed={doneOnDay}
+                                aria-label={`${habit.title}, ${d.fullLabel}: ${doneOnDay ? 'hecho' : 'pendiente'}`}
+                                className={`size-6 rounded-full text-[10px] font-semibold transition-colors ${RING} ${
+                                  doneOnDay ? 'bg-neutral-900 text-white dark:bg-white dark:text-black/85' : `${INSET} ${T3} ${HOVER}`
+                                } ${d.key === selectedDateKey ? 'ring-1 ring-sky-700 dark:ring-sky-200' : ''}`}
                               >
                                 {d.dayNameShort.slice(0, 1).toUpperCase()}
                               </button>
@@ -1338,790 +1167,464 @@ export default function App() {
                           })}
                         </div>
                       </div>
-                    </div>
+                    </li>
                   );
-                })
-              )}
-            </div>
+                })}
+              </ul>
+            )}
 
-            {/* Pie de check-in */}
-            <div className="p-[14px] rounded-[16px] panel-inner flex items-center justify-between gap-2">
-              <button
-                onClick={markAllForSelectedDate}
-                className="pill glass font-semibold"
-              >
-                <CheckCheck className="w-3.5 h-3.5 text-[#1a7bfa]" />
-                <span>
-                  {selectedDayInfo.pct === 100 ? 'Desmarcar día' : 'Marcar todos hoy'}
-                </span>
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={markAllForSelectedDate} disabled={habits.length === 0} className={SECONDARY_BTN}>
+                <CheckCheck className="w-4 h-4" />
+                {selectedDayInfo.pct === 100 ? 'Desmarcar' : 'Marcar todos'}
               </button>
-
-              <button
-                onClick={() => setShowNewHabitModal(true)}
-                className="h-9 px-4 rounded-full bg-[#1a7bfa] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm hover:opacity-90"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Añadir hábito</span>
+              <button onClick={openNewHabit} className={SECONDARY_BTN}>
+                <Plus className="w-4 h-4" />
+                Añadir
               </button>
             </div>
           </section>
 
-          {/* COLUMNA DERECHA: ANALÍTICAS Y EL GRÁFICO DE LÍNEA PURA */}
-          <section className="lg:col-span-7 space-y-6">
-            <div className="p-[20px] rounded-[32px] glass space-y-4">
-              {/* Selector Segmentado Semana / Mes / Año */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/60 block font-bold">
-                    Diagnóstico de Constancia
-                  </span>
-                  <h2 className="text-lg font-bold text-neutral-900 dark:text-white">
-                    Rendimiento & Evolución
-                  </h2>
-                </div>
-
-                <div className="p-[4px] rounded-full bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.06] dark:border-white/[0.14] inline-flex items-center self-start sm:self-auto">
-                  {[
-                    { id: 'week', label: 'Semana (7D)' },
-                    { id: 'month', label: 'Mes (30D)' },
-                    { id: 'year', label: 'Año (365D)' }
-                  ].map((tab) => {
-                    const active = period === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        onClick={() => setPeriod(tab.id as any)}
-                        className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
-                          active
-                            ? 'bg-[#1a7bfa] text-white shadow-sm'
-                            : 'text-neutral-700 dark:text-white/70 hover:text-neutral-900 dark:hover:text-white'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </div>
+          {/* ANALÍTICAS — .panel: pad 12 + inset r16 = 28 */}
+          <section aria-label="Rendimiento y evolución" className="lg:col-span-7 glass panel flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2 pt-1">
+              <div>
+                <h2 className="text-sm font-semibold flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                  Rendimiento y evolución
+                </h2>
+                <p className={`text-[11px] mt-0.5 ${T3}`}>Diagnóstico de constancia</p>
               </div>
-
-              {/* Filtro por hábito */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-                <button
-                  onClick={() => setAnalyticsHabitFilter('all')}
-                  className={`pill text-[11px] font-semibold shrink-0 transition-all ${
-                    analyticsHabitFilter === 'all'
-                      ? 'bg-[#1a7bfa] text-white shadow-sm border-transparent'
-                      : 'glass text-neutral-700 dark:text-white/70'
-                  }`}
-                >
-                  Todos los hábitos ({habits.length})
-                </button>
-                {habits.map((h) => (
+              {/* pad 6 + 32px pill r16 = 22 */}
+              <div role="radiogroup" aria-label="Periodo" className={`inline-flex gap-1 rounded-[22px] ${INSET} p-1.5 self-start sm:self-auto`}>
+                {[
+                  { id: 'week', label: '7D' },
+                  { id: 'month', label: '30D' },
+                  { id: 'year', label: '365D' }
+                ].map((tab) => (
                   <button
-                    key={h.id}
-                    onClick={() => setAnalyticsHabitFilter(h.id)}
-                    className={`pill text-[11px] font-semibold shrink-0 transition-all ${
-                      analyticsHabitFilter === h.id
-                        ? 'bg-[#1a7bfa] text-white shadow-sm border-transparent'
-                        : 'glass text-neutral-700 dark:text-white/70'
-                    }`}
+                    key={tab.id}
+                    role="radio"
+                    aria-checked={period === tab.id}
+                    aria-pressed={period === tab.id}
+                    onClick={() => setPeriod(tab.id as any)}
+                    className={`pill font-mono ${RING}`}
                   >
-                    {h.title}
+                    {tab.label}
                   </button>
                 ))}
               </div>
+            </div>
 
-              {/* Tarjeta de Feedback Inteligente */}
-              <div className="p-[16px] rounded-[16px] panel-inner space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-[#1a7bfa] text-white flex items-center justify-center shrink-0 shadow-sm">
-                      <Sparkles className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/60 block font-semibold">
-                        Feedback Automático ·{' '}
-                        {period === 'week'
-                          ? 'Últimos 7 días'
-                          : period === 'month'
-                          ? 'Últimos 30 días'
-                          : 'Últimos 365 días'}
-                      </span>
-                      <h3 className="text-sm font-bold text-neutral-900 dark:text-white">
-                        {activeFeedback.headline}
-                      </h3>
-                    </div>
-                  </div>
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar px-1">
+              <button onClick={() => setAnalyticsHabitFilter('all')} aria-pressed={analyticsHabitFilter === 'all'} className={`pill shrink-0 ${RING}`}>
+                Todos <span className="font-mono tabular-nums">({habits.length})</span>
+              </button>
+              {habits.map((h) => (
+                <button key={h.id} onClick={() => setAnalyticsHabitFilter(h.id)} aria-pressed={analyticsHabitFilter === h.id} className={`pill shrink-0 ${RING}`}>
+                  <span className={`size-1.5 rounded-full ${CATEGORY_DOT[h.category] || CATEGORY_DOT.General}`} />
+                  {h.title}
+                </button>
+              ))}
+            </div>
 
-                  <div className="flex items-center gap-2 self-start sm:self-auto">
-                    {period === 'week' && (
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                          analytics.week.delta >= 0
-                            ? 'bg-[#34C759]/10 text-[#1e7e34] dark:text-[#30D158] border-[#34C759]/30'
-                            : 'bg-[#FF383C]/10 text-[#c21b20] dark:text-[#FF4245] border-[#FF383C]/30'
-                        }`}
-                      >
-                        {analytics.week.delta >= 0
-                          ? `+${analytics.week.delta}% vs. sem. previa`
-                          : `${analytics.week.delta}% vs. sem. previa`}
-                      </span>
-                    )}
-                    <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-[#1a7bfa] text-white font-mono shadow-sm">
-                      {analytics[period].overallPct}% global
-                    </span>
-                  </div>
+            {/* FEEDBACK — .panel-inner: pad 8 + chip r8 = 16 */}
+            <div className={`panel-inner ${INSET} p-2 space-y-2`}>
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-2 pt-1">
+                <div className="min-w-0">
+                  <span className={`${SECTION_LABEL} flex items-center gap-1.5`}>
+                    <Sparkles className="w-3.5 h-3.5 text-sky-900 dark:text-sky-100" />
+                    Feedback · últimos {periodDays}
+                  </span>
+                  <h3 className="text-sm font-semibold mt-1">{activeFeedback.headline}</h3>
                 </div>
-
-                <p className="text-xs text-neutral-600 dark:text-white/70 leading-relaxed">
-                  {activeFeedback.summary}
-                </p>
-
-                {activeFeedback.best && activeFeedback.weakest && habits.length > 1 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    <div className="p-[12px] rounded-[12px] bg-black/[0.03] dark:bg-black/[0.25] border border-[#34C759]/30 flex items-center justify-between">
-                      <div className="min-w-0">
-                        <span className="text-[10px] uppercase tracking-wider text-[#1e7e34] dark:text-[#30D158] font-bold flex items-center gap-1">
-                          <Award className="w-3 h-3" /> Hábito más fuerte
-                        </span>
-                        <p className="text-xs font-semibold text-neutral-900 dark:text-white truncate mt-0.5">
-                          {activeFeedback.best.title}
-                        </p>
-                      </div>
-                      <span className="px-2.5 py-1 rounded-full bg-[#34C759]/15 text-[#1e7e34] dark:text-[#30D158] text-[11px] font-bold font-mono shrink-0">
-                        {activeFeedback.best.pct}%
-                      </span>
-                    </div>
-
-                    <div className="p-[12px] rounded-[12px] bg-black/[0.03] dark:bg-black/[0.25] border border-[#FF8D28]/30 flex items-center justify-between">
-                      <div className="min-w-0">
-                        <span className="text-[10px] uppercase tracking-wider text-[#c55300] dark:text-[#FF9230] font-bold flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3" /> Requiere atención
-                        </span>
-                        <p className="text-xs font-semibold text-neutral-900 dark:text-white truncate mt-0.5">
-                          {activeFeedback.weakest.title}
-                        </p>
-                      </div>
-                      <span className="px-2.5 py-1 rounded-full bg-[#FF8D28]/15 text-[#c55300] dark:text-[#FF9230] text-[11px] font-bold font-mono shrink-0">
-                        {activeFeedback.weakest.pct}%
-                      </span>
-                    </div>
-                  </div>
-                )}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {period === 'week' && deltaBadge}
+                  <span className={`${STATUS_BADGE} ${T1}`}>
+                    <span className="font-mono tabular-nums">{analytics[period].overallPct}%</span> global
+                  </span>
+                </div>
               </div>
+              <p className={`px-2 pb-1 text-xs leading-relaxed ${T3}`}>{activeFeedback.summary}</p>
 
-              {/* ===============================================================
-                  VISTA 1: ÚLTIMA SEMANA - PURE LINE CHART (SIN NEÓN, SIN BARRAS, SIN RELLENO)
-                  =============================================================== */}
-              {period === 'week' && (
-                <div className="space-y-4">
-                  <div className="p-[20px] rounded-[24px] panel-inner space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
-                            Evolución Diaria (Últimos 7 Días)
-                          </h4>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1a7bfa]/10 text-[#1a7bfa] border border-[#1a7bfa]/20">
-                            Línea Pura
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-neutral-500 dark:text-white/60 mt-0.5">
-                          Haz clic en cualquier punto para inspeccionar o editar ese día
-                        </p>
-                      </div>
-                      <span className="px-3 py-1 rounded-full glass text-[11px] font-semibold text-neutral-700 dark:text-white/80 self-start sm:self-auto font-mono">
-                        {analytics.week.perfectDays} de 7 días al 100%
-                      </span>
-                    </div>
-
-                    {/* Gráfico de línea pura */}
-                    <div className="relative pt-4 pb-2">
-                      <div className="relative w-full h-44 sm:h-52">
-                        <svg
-                          className="w-full h-full overflow-visible"
-                          viewBox="0 0 700 180"
-                          preserveAspectRatio="none"
-                        >
-                          {/* Líneas guía horizontales de referencia */}
-                          <line x1="30" y1="35" x2="670" y2="35" stroke="currentColor" strokeDasharray="4 4" className="text-black/[0.08] dark:text-white/[0.1]" strokeWidth="1" />
-                          <line x1="30" y1="90" x2="670" y2="90" stroke="currentColor" strokeDasharray="4 4" className="text-black/[0.05] dark:text-white/[0.06]" strokeWidth="1" />
-                          <line x1="30" y1="145" x2="670" y2="145" stroke="currentColor" strokeDasharray="4 4" className="text-black/[0.08] dark:text-white/[0.1]" strokeWidth="1" />
-
-                          {/* Etiquetas de escala */}
-                          <text x="24" y="38" textAnchor="end" fontSize="9" fontWeight="bold" fill="currentColor" className="text-neutral-500 dark:text-white/60 font-mono">100%</text>
-                          <text x="24" y="93" textAnchor="end" fontSize="9" fontWeight="bold" fill="currentColor" className="text-neutral-500 dark:text-white/60 font-mono">50%</text>
-                          <text x="24" y="148" textAnchor="end" fontSize="9" fontWeight="bold" fill="currentColor" className="text-neutral-500 dark:text-white/60 font-mono">0%</text>
-
-                          {/* Guías verticales por día */}
-                          {weekSpline.points.map((p: any) => {
-                            const isSelected = p.key === selectedDateKey;
-                            return (
-                              <line
-                                key={`vline-${p.key}`}
-                                x1={p.x}
-                                y1="35"
-                                x2={p.x}
-                                y2="145"
-                                stroke="currentColor"
-                                strokeDasharray="2 3"
-                                className={isSelected ? 'text-[#1a7bfa]/40' : 'text-black/[0.04] dark:text-white/[0.06]'}
-                                strokeWidth={isSelected ? 1.5 : 1}
-                              />
-                            );
-                          })}
-
-                          {/* SOLO LA LÍNEA (Sin neón, sin barras, sin relleno) */}
-                          {weekSpline.pathD && (
-                            <path
-                              d={weekSpline.pathD}
-                              fill="none"
-                              stroke="#1a7bfa"
-                              strokeWidth="2.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          )}
-
-                          {/* Nodos de datos en cada día */}
-                          {weekSpline.points.map((p: any) => {
-                            const isSelected = p.key === selectedDateKey;
-
-                            const chipFill = isSelected
-                              ? '#1a7bfa'
-                              : p.pct === 100
-                              ? '#34C759'
-                              : p.pct >= 60
-                              ? '#1a7bfa'
-                              : p.pct > 0
-                              ? '#FF8D28'
-                              : '#46464b';
-
-                            return (
-                              <g
-                                key={p.key}
-                                onClick={() => setSelectedDateKey(p.key)}
-                                className="cursor-pointer group select-none"
-                              >
-                                <circle cx={p.x} cy={p.y} r="22" fill="transparent" />
-
-                                {isSelected ? (
-                                  <>
-                                    <circle cx={p.x} cy={p.y} r="8" fill="none" stroke="#1a7bfa" strokeWidth="2" />
-                                    <circle cx={p.x} cy={p.y} r="4.5" fill="#1a7bfa" />
-                                    <circle cx={p.x} cy={p.y} r="2" fill="#ffffff" />
-                                  </>
-                                ) : (
-                                  <>
-                                    <circle
-                                      cx={p.x}
-                                      cy={p.y}
-                                      r="5.5"
-                                      fill="#ffffff"
-                                      stroke="#1a7bfa"
-                                      strokeWidth="2"
-                                      className="group-hover:scale-125 transition-transform origin-center"
-                                    />
-                                    <circle cx={p.x} cy={p.y} r="2" fill="#1a7bfa" />
-                                  </>
-                                )}
-
-                                {/* Chip de porcentaje sobre el punto */}
-                                <g transform={`translate(${p.x}, ${p.y <= 55 ? p.y + 24 : p.y - 18})`}>
-                                  <rect
-                                    x="-20"
-                                    y="-11"
-                                    width="40"
-                                    height="20"
-                                    rx="10"
-                                    fill={chipFill}
-                                    stroke="rgba(255,255,255,0.25)"
-                                    strokeWidth="1"
-                                    className="transition-all"
-                                  />
-                                  <text
-                                    x="0"
-                                    y="3"
-                                    textAnchor="middle"
-                                    dominantBaseline="middle"
-                                    fill="#ffffff"
-                                    fontSize="10"
-                                    fontWeight="bold"
-                                    fontFamily="monospace"
-                                  >
-                                    {p.pct}%
-                                  </text>
-                                </g>
-                              </g>
-                            );
-                          })}
-                        </svg>
-                      </div>
-
-                      {/* Botones Píldora de los 7 Días */}
-                      <div className="grid grid-cols-7 gap-2 pt-3">
-                        {analytics.week.dailySeries.map((day) => {
-                          const isSelected = day.key === selectedDateKey;
-                          const isToday = day.key === todayKey;
-
-                          return (
-                            <button
-                              key={day.key}
-                              onClick={() => setSelectedDateKey(day.key)}
-                              className={`py-2 px-1 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                                isSelected
-                                  ? 'bg-[#1a7bfa] text-white shadow-sm'
-                                  : 'glass hover:bg-black/[0.06] dark:hover:bg-black/[0.14] text-neutral-700 dark:text-white/85'
-                              }`}
-                            >
-                              <span>{day.dayNameShort.slice(0, 2).toUpperCase()}</span>
-                              <span>{day.dayNumber}</span>
-                              {isToday && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#FFCC00]" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Desglose comparativo por hábito */}
-                  <div className="p-[16px] rounded-[16px] panel-inner space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
-                        Cumplimiento Semanal por Hábito
-                      </h4>
-                      <span className="text-[11px] text-neutral-500 dark:text-white/60 font-medium">
-                        Comparativa de efectividad
-                      </span>
-                    </div>
-
-                    <div className="space-y-3">
-                      {analytics.week.habitBreakdown.map((h) => {
-                        const catStyle = CATEGORY_STYLES[h.category] || CATEGORY_STYLES['General'];
-                        const isHigh = h.pct >= 70;
-                        const barColor = isHigh ? '#1a7bfa' : '#FF8D28';
-
-                        return (
-                          <div key={h.id} className="space-y-1.5">
-                            <div className="flex items-center justify-between text-xs">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${catStyle.bg} ${catStyle.text} ${catStyle.border}`}
-                                >
-                                  {h.category}
-                                </span>
-                                <span className="font-semibold text-neutral-800 dark:text-white/90 truncate">
-                                  {h.title}
-                                </span>
-                              </div>
-                              <span className="font-mono text-neutral-500 dark:text-white/60 shrink-0 text-[11px]">
-                                {h.doneCount}/7 días ·{' '}
-                                <strong
-                                  style={{ color: barColor }}
-                                  className="font-bold"
-                                >
-                                  {h.pct}%
-                                </strong>
-                              </span>
-                            </div>
-
-                            <div className="w-full h-2 rounded-full bg-black/[0.04] dark:bg-white/[0.08] overflow-hidden border border-black/[0.06] dark:border-white/[0.1]">
-                              <div
-                                style={{ width: `${Math.max(h.pct, 4)}%`, backgroundColor: barColor }}
-                                className="h-full rounded-full transition-all duration-500"
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* VISTA 2: ÚLTIMO MES (30 DÍAS) */}
-              {period === 'month' && (
-                <div className="space-y-4">
-                  <div className="p-[16px] rounded-[16px] panel-inner space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
-                          Matriz de Intensidad Mensual (Últimos 30 Días)
-                        </h4>
-                        <p className="text-[11px] text-neutral-500 dark:text-white/60">
-                          Selecciona cualquier casilla para editar los hábitos de esa fecha
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 text-[11px] text-neutral-500 dark:text-white/60">
-                        <span>0%</span>
-                        <span className="w-3 h-3 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.12]" />
-                        <span className="w-3 h-3 rounded-full bg-[#1a7bfa]/25" />
-                        <span className="w-3 h-3 rounded-full bg-[#1a7bfa]/60" />
-                        <span className="w-3 h-3 rounded-full bg-[#1a7bfa]" />
-                        <span>100%</span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-6 sm:grid-cols-10 gap-2">
-                      {analytics.month.dailySeries.map((day) => {
-                        const isSelected = day.key === selectedDateKey;
-                        const cellStyle =
-                          day.pct === 0
-                            ? 'bg-black/[0.04] dark:bg-white/[0.05] text-neutral-400 dark:text-neutral-500 border-black/[0.06] dark:border-white/[0.1]'
-                            : day.pct < 40
-                            ? 'bg-[#1a7bfa]/15 text-[#1565c0] dark:text-[#0091FF] border-[#1a7bfa]/30'
-                            : day.pct < 75
-                            ? 'bg-[#1a7bfa]/40 text-neutral-900 dark:text-white border-[#1a7bfa]/50'
-                            : 'bg-[#1a7bfa] text-white font-bold border-transparent shadow-sm';
-
-                        return (
-                          <button
-                            key={day.key}
-                            onClick={() => setSelectedDateKey(day.key)}
-                            title={`${day.fullLabel}: ${day.completed}/${day.total} (${day.pct}%)`}
-                            className={`p-2.5 rounded-[12px] border transition-all flex flex-col items-center justify-center ${cellStyle} ${
-                              isSelected ? 'ring-2 ring-[#1a7bfa] scale-105' : 'hover:scale-105'
-                            }`}
-                          >
-                            <span className="text-[9px] uppercase opacity-75 font-bold">
-                              {day.monthShort}
-                            </span>
-                            <span className="text-xs font-bold leading-tight mt-0.5 font-mono">
-                              {day.dayNumber}
-                            </span>
-                            <span className="text-[9px] font-mono mt-0.5 opacity-85 font-semibold">
-                              {day.pct}%
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/60 block font-bold">
-                        Check-ins en 30D
-                      </span>
-                      <p className="text-2xl font-bold text-neutral-900 dark:text-white mt-1 font-mono">
-                        {analytics.month.totalCompleted}
-                        <span className="text-xs font-normal text-neutral-500 dark:text-white/60">
-                          /{analytics.month.totalPossible}
+              {activeFeedback.best && activeFeedback.weakest && habits.length > 1 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    { label: 'Hábito más fuerte', Icon: Award, h: activeFeedback.best, s: 'success' as const },
+                    { label: 'Requiere atención', Icon: AlertCircle, h: activeFeedback.weakest, s: 'warn' as const }
+                  ].map(({ label, Icon, h, s }) => (
+                    <div key={label} className={`panel-chip bg-black/[0.04] dark:bg-black/[0.20] border ${HAIR} px-3 py-2 flex items-center justify-between gap-2`}>
+                      <div className="min-w-0">
+                        <span className={`text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1 ${SIGNAL_TEXT[s]}`}>
+                          <Icon className="w-3.5 h-3.5" /> {label}
                         </span>
-                      </p>
-                    </div>
-
-                    <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-[#1e7e34] dark:text-[#30D158] block font-bold">
-                        Días Perfectos (100%)
-                      </span>
-                      <p className="text-2xl font-bold text-[#34C759] dark:text-[#30D158] mt-1 font-mono">
-                        {analytics.month.perfectDays}{' '}
-                        <span className="text-xs font-normal text-neutral-500">días</span>
-                      </p>
-                    </div>
-
-                    <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-[#1a7bfa] block font-bold">
-                        Promedio Mensual
-                      </span>
-                      <p className="text-2xl font-bold text-[#1a7bfa] mt-1 font-mono">
-                        {analytics.month.overallPct}%
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* VISTA 3: ÚLTIMO AÑO (365 DÍAS) */}
-              {period === 'year' && (
-                <div className="space-y-4">
-                  <div className="p-[16px] rounded-[16px] panel-inner space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
-                          Mapa Anual de Consistencia (365 Días)
-                        </h4>
-                        <p className="text-[11px] text-neutral-500 dark:text-white/60">
-                          Pasa el cursor sobre cualquier día del año
-                        </p>
+                        <p className="text-xs font-medium truncate mt-0.5">{h.title}</p>
                       </div>
-
-                      {hoveredDayInfo ? (
-                        <div className="px-3 py-1 rounded-full bg-[#1a7bfa] text-white text-[11px] font-bold">
-                          {hoveredDayInfo.fullLabel}: {hoveredDayInfo.completed}/
-                          {hoveredDayInfo.total} ({hoveredDayInfo.pct}%)
-                        </div>
-                      ) : (
-                        <div className="px-3 py-1 rounded-full glass text-neutral-700 dark:text-white/80 text-[11px] font-semibold">
-                          {analytics.year.totalCompleted} hábitos cumplidos este año
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="overflow-x-auto pb-2">
-                      <div className="grid grid-rows-7 grid-flow-col gap-1 min-w-[640px]">
-                        {analytics.year.dailySeries.map((day) => {
-                          const isSelected = day.key === selectedDateKey;
-                          return (
-                            <button
-                              key={day.key}
-                              onClick={() => setSelectedDateKey(day.key)}
-                              onMouseEnter={() => setHoveredDayInfo(day)}
-                              onMouseLeave={() => setHoveredDayInfo(null)}
-                              className={`w-3 h-3 rounded-[3px] transition-all ${
-                                day.pct === 0
-                                  ? 'bg-black/[0.04] dark:bg-white/[0.06]'
-                                  : day.pct < 40
-                                  ? 'bg-[#1a7bfa]/25'
-                                  : day.pct < 75
-                                  ? 'bg-[#1a7bfa]/55'
-                                  : day.pct < 100
-                                  ? 'bg-[#1a7bfa]/85'
-                                  : 'bg-[#1a7bfa]'
-                              } ${isSelected ? 'ring-1.5 ring-black dark:ring-white scale-125' : 'hover:scale-125'}`}
-                            />
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-[16px] rounded-[16px] panel-inner space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
-                        Rendimiento Mes a Mes (Últimos 12 Meses)
-                      </h4>
-                      <span className="text-[11px] text-neutral-500 dark:text-white/60">
-                        Mejor racha anual: <strong className="text-[#1a7bfa] font-mono">{analytics.year.bestGlobalStreak} días</strong>
+                      <span className="flex items-center gap-1.5 font-mono tabular-nums text-sm shrink-0">
+                        <span className={`size-2 rounded-full ${DOT[s]}`} />
+                        {h.pct}%
                       </span>
                     </div>
-
-                    <div className="grid grid-cols-12 gap-1.5 items-end h-36 pt-3">
-                      {analytics.year.monthlyBars.map((m) => (
-                        <div
-                          key={m.key}
-                          className="h-full flex flex-col items-center justify-end gap-1.5"
-                        >
-                          <span className="text-[9px] font-mono text-neutral-500 dark:text-white/60 font-bold">{m.pct}%</span>
-                          <div className="w-full h-24 bg-black/[0.04] dark:bg-white/[0.06] rounded-full p-0.5 flex items-end border border-black/[0.06] dark:border-white/[0.1]">
-                            <div
-                              style={{
-                                height: `${Math.max(m.pct, 8)}%`,
-                                backgroundColor: m.pct >= 80 ? '#34C759' : m.pct >= 50 ? '#1a7bfa' : '#FF8D28'
-                              }}
-                              className="w-full rounded-full transition-all duration-500"
-                            />
-                          </div>
-                          <span className="text-[10px] uppercase text-neutral-600 dark:text-white/70 font-bold">
-                            {m.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/60 block font-bold">
-                        Total Anual
-                      </span>
-                      <p className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white mt-1 font-mono">
-                        {analytics.year.totalCompleted}
-                      </p>
-                      <span className="text-[11px] text-neutral-500">hábitos cumplidos</span>
-                    </div>
-
-                    <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-[#c55300] dark:text-[#FF9230] block font-bold">
-                        Mejor Racha (≥80%)
-                      </span>
-                      <p className="text-xl sm:text-2xl font-bold text-[#FF8D28] dark:text-[#FF9230] mt-1 font-mono">
-                        {analytics.year.bestGlobalStreak}d
-                      </p>
-                      <span className="text-[11px] text-neutral-500">días consecutivos</span>
-                    </div>
-
-                    <div className="p-[16px] rounded-[16px] panel-inner">
-                      <span className="text-[10px] uppercase tracking-wider text-[#1e7e34] dark:text-[#30D158] block font-bold">
-                        Días 100% Perfectos
-                      </span>
-                      <p className="text-xl sm:text-2xl font-bold text-[#34C759] dark:text-[#30D158] mt-1 font-mono">
-                        {analytics.year.perfectDays}
-                      </p>
-                      <span className="text-[11px] text-neutral-500">de los últimos 365</span>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               )}
             </div>
+
+            {/* VISTA SEMANA */}
+            {period === 'week' && (
+              <>
+                {/* .panel-inner text-only: pad 12 */}
+                <div className={`panel-inner ${INSET} p-3 space-y-3`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+                    <div>
+                      <h4 className="text-sm font-semibold">Evolución diaria</h4>
+                      <p className={`text-xs ${T3}`}>Toca un punto para inspeccionar o editar ese día</p>
+                    </div>
+                    <span className={BADGE}>
+                      <span className="font-mono tabular-nums">{analytics.week.perfectDays}</span> de 7 al 100%
+                    </span>
+                  </div>
+
+                  <div className="relative w-full h-44 sm:h-52 pt-2">
+                    <svg className="w-full h-full overflow-visible" viewBox="0 0 700 180" preserveAspectRatio="none" role="img" aria-label="Cumplimiento diario de los últimos 7 días">
+                      {[35, 90, 145].map((y) => (
+                        <line key={y} x1="30" y1={y} x2="670" y2={y} stroke="currentColor" strokeDasharray="4 4" strokeWidth="1" className="text-black/[0.10] dark:text-white/[0.14]" />
+                      ))}
+                      {[
+                        ['100%', 38],
+                        ['50%', 93],
+                        ['0%', 148]
+                      ].map(([t, y]) => (
+                        <text key={t} x="24" y={y} textAnchor="end" fontSize="9" fontWeight="600" fill="currentColor" className={`${T3} font-mono`}>
+                          {t}
+                        </text>
+                      ))}
+
+                      {weekSpline.points.map((p: any) => (
+                        <line
+                          key={`vline-${p.key}`}
+                          x1={p.x}
+                          y1="35"
+                          x2={p.x}
+                          y2="145"
+                          stroke="currentColor"
+                          strokeDasharray="2 3"
+                          strokeWidth="1"
+                          className={p.key === selectedDateKey ? 'text-sky-700/50 dark:text-sky-300/50' : 'text-black/[0.05] dark:text-white/[0.08]'}
+                        />
+                      ))}
+
+                      {weekSpline.pathD && (
+                        <path d={weekSpline.pathD} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-sky-700 dark:text-sky-300" />
+                      )}
+
+                      {weekSpline.points.map((p: any) => {
+                        const isSelected = p.key === selectedDateKey;
+                        return (
+                          <g key={p.key} onClick={() => setSelectedDateKey(p.key)} className="cursor-pointer group select-none">
+                            <circle cx={p.x} cy={p.y} r="22" fill="transparent" />
+                            <circle
+                              cx={p.x}
+                              cy={p.y}
+                              r={isSelected ? 6 : 4.5}
+                              strokeWidth="2"
+                              className={`stroke-sky-700 dark:stroke-sky-300 ${isSelected ? 'fill-sky-700 dark:fill-sky-300' : 'fill-[#c8c8cd] dark:fill-[#1e1e20]'}`}
+                            />
+                            <g transform={`translate(${p.x}, ${p.y <= 55 ? p.y + 24 : p.y - 18})`}>
+                              <rect x="-20" y="-10" width="40" height="20" rx="10" className={isSelected ? 'fill-neutral-900 dark:fill-white' : 'fill-black/[0.06] dark:fill-white/[0.10]'} />
+                              <text
+                                x="0"
+                                y="1"
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                fontSize="10"
+                                fontWeight="600"
+                                fontFamily="ui-monospace, monospace"
+                                className={isSelected ? 'fill-white dark:fill-black/85' : 'fill-neutral-900 dark:fill-white'}
+                              >
+                                {p.pct}%
+                              </text>
+                            </g>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1">
+                    {analytics.week.dailySeries.map((day) => (
+                      <button
+                        key={day.key}
+                        onClick={() => setSelectedDateKey(day.key)}
+                        aria-pressed={day.key === selectedDateKey}
+                        title={day.fullLabel}
+                        className={`pill !px-0 w-full font-mono ${RING}`}
+                      >
+                        {day.dayNameShort.slice(0, 2).toUpperCase()} {day.dayNumber}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={`panel-inner ${INSET} p-3 space-y-3`}>
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <h4 className="text-sm font-semibold">Cumplimiento por hábito</h4>
+                    <span className={`text-xs ${T3}`}>Últimos 7 días</span>
+                  </div>
+                  <div className="space-y-3 px-1">
+                    {analytics.week.habitBreakdown.map((h) => {
+                      const s = h.pct >= 70 ? 'success' : 'warn';
+                      return (
+                        <div key={h.id} className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span className={`size-1.5 shrink-0 rounded-full ${CATEGORY_DOT[h.category] || CATEGORY_DOT.General}`} />
+                              <span className={`font-medium truncate ${T1}`}>{h.title}</span>
+                            </span>
+                            <span className={`font-mono tabular-nums shrink-0 ${T3}`}>
+                              {h.doneCount}/7 · <span className={`font-semibold ${SIGNAL_TEXT[s]}`}>{h.pct}%</span>
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-black/[0.10] dark:bg-white/[0.20] overflow-hidden">
+                            <div style={{ width: `${Math.max(h.pct, 2)}%` }} className="h-full rounded-full bg-neutral-900 dark:bg-white transition-all duration-500" />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* VISTA MES */}
+            {period === 'month' && (
+              <>
+                {/* .panel-inner: pad 8 + chip r8 = 16 */}
+                <div className={`panel-inner ${INSET} p-2 space-y-2`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-2 pt-1">
+                    <div>
+                      <h4 className="text-sm font-semibold">Matriz mensual</h4>
+                      <p className={`text-xs ${T3}`}>Selecciona una casilla para editar esa fecha</p>
+                    </div>
+                    <div className={`flex items-center gap-1.5 text-[11px] font-mono ${T3}`} aria-hidden>
+                      <span>0%</span>
+                      {[0, 30, 60, 100].map((p) => (
+                        <span key={p} className={`size-3 rounded-[3px] ${heat(p)}`} />
+                      ))}
+                      <span>100%</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-6 sm:grid-cols-10 gap-1">
+                    {analytics.month.dailySeries.map((day) => {
+                      const isSelected = day.key === selectedDateKey;
+                      return (
+                        <button
+                          key={day.key}
+                          onClick={() => setSelectedDateKey(day.key)}
+                          aria-pressed={isSelected}
+                          title={`${day.fullLabel}: ${day.completed}/${day.total} (${day.pct}%)`}
+                          className={`panel-chip py-2 flex flex-col items-center justify-center transition-all ${heat(day.pct)} ${
+                            isSelected ? 'ring-2 ring-sky-700 dark:ring-sky-200' : 'hover:opacity-80'
+                          } ${RING}`}
+                        >
+                          <span className="text-[10px] uppercase font-semibold">{day.monthShort}</span>
+                          <span className="text-xs font-semibold font-mono tabular-nums">{day.dayNumber}</span>
+                          <span className="text-[10px] font-mono tabular-nums">{day.pct}%</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {kpi('Check-ins', <>{analytics.month.totalCompleted}<span className={`text-xs ${T3}`}>/{analytics.month.totalPossible}</span></>, 'en 30 días')}
+                  {kpi('Días perfectos', analytics.month.perfectDays, 'al 100%', 'success')}
+                  {kpi('Promedio', `${analytics.month.overallPct}%`, 'mensual', statusOf(analytics.month.overallPct))}
+                </div>
+              </>
+            )}
+
+            {/* VISTA AÑO */}
+            {period === 'year' && (
+              <>
+                <div className={`panel-inner ${INSET} p-3 space-y-3`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+                    <div>
+                      <h4 className="text-sm font-semibold">Mapa anual de consistencia</h4>
+                      <p className={`text-xs ${T3}`}>Pasa el cursor sobre cualquier día</p>
+                    </div>
+                    <span className={`${STATUS_BADGE} ${T1}`}>
+                      {hoveredDayInfo ? (
+                        <>
+                          <span className={`size-2 rounded-full ${DOT[statusOf(hoveredDayInfo.pct)]}`} />
+                          <span className="capitalize">{hoveredDayInfo.fullLabel}</span>
+                          <span className="font-mono tabular-nums">{hoveredDayInfo.pct}%</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-mono tabular-nums">{analytics.year.totalCompleted}</span> cumplidos este año
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto pb-1">
+                    <div className="grid grid-rows-7 grid-flow-col gap-1 min-w-[640px]">
+                      {analytics.year.dailySeries.map((day) => (
+                        <button
+                          key={day.key}
+                          onClick={() => setSelectedDateKey(day.key)}
+                          onMouseEnter={() => setHoveredDayInfo(day)}
+                          onMouseLeave={() => setHoveredDayInfo(null)}
+                          aria-label={`${day.fullLabel}: ${day.pct}%`}
+                          className={`size-3 rounded-[3px] ${heat(day.pct)} ${
+                            day.key === selectedDateKey ? 'ring-2 ring-sky-700 dark:ring-sky-200' : ''
+                          } ${RING}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`panel-inner ${INSET} p-3 space-y-3`}>
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <h4 className="text-sm font-semibold">Mes a mes</h4>
+                    <span className={`text-xs ${T3}`}>Últimos 12 meses</span>
+                  </div>
+                  <div className="grid grid-cols-12 gap-1.5 items-end h-36">
+                    {analytics.year.monthlyBars.map((m) => (
+                      <div key={m.key} className="h-full flex flex-col items-center justify-end gap-1.5">
+                        <span className={`text-[10px] font-mono tabular-nums ${T3}`}>{m.pct}%</span>
+                        <div className="w-full max-w-3 h-24 rounded-full bg-black/[0.10] dark:bg-white/[0.20] flex items-end overflow-hidden">
+                          <div style={{ height: `${Math.max(m.pct, 4)}%` }} className="w-full rounded-full bg-neutral-900 dark:bg-white transition-all duration-500" />
+                        </div>
+                        <span className={`text-[10px] font-semibold uppercase ${T3}`}>{m.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {kpi('Total anual', analytics.year.totalCompleted, 'hábitos cumplidos')}
+                  {kpi('Mejor racha', `${analytics.year.bestGlobalStreak}d`, 'días ≥80% seguidos', 'warn')}
+                  {kpi('Días perfectos', analytics.year.perfectDays, 'de los últimos 365', 'success')}
+                </div>
+              </>
+            )}
           </section>
         </div>
       </div>
 
-      {/* MODAL 1: NUEVO HÁBITO */}
+      {/* MODAL: NUEVO HÁBITO — pad 12 + 48px field r24 = 36 */}
       {showNewHabitModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-md p-[20px] rounded-[28px] glass-strong space-y-4">
-            <div className="p-[16px] rounded-[16px] panel-inner flex items-center justify-between">
+        <div className="fixed inset-0 z-[1000] grid place-items-center p-4">
+          <button aria-label="Cerrar" className="absolute inset-0 bg-black/40 dark:bg-black/60" onClick={() => setShowNewHabitModal(false)} />
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-habit-title"
+            onSubmit={handleAddHabit}
+            className="relative w-full max-w-md glass glass-strong rounded-[36px] p-3 flex flex-col gap-2 animate-fadeIn"
+          >
+            <div className="flex items-center justify-between gap-2 pl-3 pt-1">
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-[#1a7bfa] block font-bold">
-                  Configuración
-                </span>
-                <h3 className="text-base font-bold text-neutral-900 dark:text-white">Añadir Nuevo Hábito</h3>
+                <span className={SECTION_LABEL}>Configuración</span>
+                <h3 id="new-habit-title" className="text-sm font-semibold">Nuevo hábito</h3>
               </div>
-              <button
-                onClick={() => setShowNewHabitModal(false)}
-                className="pill-btn glass !w-8 !h-8"
-              >
+              <button type="button" aria-label="Cerrar" onClick={() => setShowNewHabitModal(false)} className={CLOSE_BTN}>
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddHabit} className="p-[16px] rounded-[16px] panel-inner space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs text-neutral-700 dark:text-white/70 font-semibold block px-1">
-                  Nombre del hábito
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. Meditación matutina 15 min"
-                  value={newHabitTitle}
-                  onChange={(e) => setNewHabitTitle(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-full bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.08] dark:border-white/[0.14] text-sm text-neutral-900 dark:text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#1a7bfa]"
-                />
-              </div>
+            <label htmlFor="habit-title" className={`px-3 pt-2 ${METRIC_LABEL}`}>Nombre</label>
+            <input
+              id="habit-title"
+              type="text"
+              required
+              autoFocus
+              placeholder="Ej. Meditación matutina 15 min"
+              value={newHabitTitle}
+              onChange={(e) => setNewHabitTitle(e.target.value)}
+              className={INPUT}
+            />
 
-              <div className="space-y-1.5">
-                <label className="text-xs text-neutral-700 dark:text-white/70 font-semibold block px-1">
-                  Categoría
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'].map((cat) => {
-                    const style = CATEGORY_STYLES[cat];
-                    const selected = newHabitCategory === cat;
-                    return (
-                      <button
-                        type="button"
-                        key={cat}
-                        onClick={() => setNewHabitCategory(cat)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border ${
-                          selected
-                            ? `${style.bg} ${style.text} ${style.border} ring-2 ring-[#1a7bfa]/40 shadow-sm`
-                            : 'glass text-neutral-700 dark:text-white/70'
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs text-neutral-700 dark:text-white/70 font-semibold block px-1">
-                  Icono
-                </label>
-                <div className="flex items-center gap-2">
-                  {Object.keys(ICON_MAP).map((iconKey) => {
-                    const IconComp = ICON_MAP[iconKey];
-                    const selected = newHabitIcon === iconKey;
-                    return (
-                      <button
-                        type="button"
-                        key={iconKey}
-                        onClick={() => setNewHabitIcon(iconKey)}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-all border ${
-                          selected
-                            ? 'bg-[#1a7bfa] text-white border-transparent shadow-sm'
-                            : 'glass text-neutral-700 dark:text-white/70 hover:text-neutral-900 dark:hover:text-white'
-                        }`}
-                      >
-                        <IconComp className="w-4 h-4" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewHabitModal(false)}
-                  className="pill glass font-semibold"
-                >
-                  Cancelar
+            <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Categoría</span>
+            <div className="flex flex-wrap gap-1 px-1">
+              {['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'].map((cat) => (
+                <button type="button" key={cat} onClick={() => setNewHabitCategory(cat)} aria-pressed={newHabitCategory === cat} className={`pill ${RING}`}>
+                  <span className={`size-1.5 rounded-full ${CATEGORY_DOT[cat]}`} />
+                  {cat}
                 </button>
-                <button
-                  type="submit"
-                  className="h-10 px-5 rounded-full bg-[#1a7bfa] text-white hover:opacity-90 text-xs font-bold shadow-sm"
-                >
-                  Guardar Hábito
-                </button>
-              </div>
-            </form>
-          </div>
+              ))}
+            </div>
+
+            <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Icono</span>
+            <div className="flex flex-wrap gap-1 px-1">
+              {Object.keys(ICON_MAP).map((iconKey) => {
+                const IconComp = ICON_MAP[iconKey];
+                return (
+                  <button
+                    type="button"
+                    key={iconKey}
+                    onClick={() => setNewHabitIcon(iconKey)}
+                    aria-pressed={newHabitIcon === iconKey}
+                    aria-label={`Icono ${iconKey}`}
+                    className="pill-btn"
+                  >
+                    <IconComp className="w-4 h-4" />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setShowNewHabitModal(false)} className={SECONDARY_BTN}>
+                Cancelar
+              </button>
+              <button type="submit" className={PRIMARY_BTN}>
+                Guardar
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
-      {/* MODAL 2: ESQUEMA SQL */}
+      {/* MODAL: ESQUEMA SQL — .panel 28/12 → grupo 16 → chip 8 */}
       {showSupabaseModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl p-[20px] rounded-[28px] glass-strong space-y-4">
-            <div className="p-[16px] rounded-[16px] panel-inner flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-[#1a7bfa] text-white flex items-center justify-center shadow-sm">
-                  <Database className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-neutral-900 dark:text-white">
-                    Esquema SQL Listo para Supabase
-                  </h3>
-                  <p className="text-xs text-neutral-500 dark:text-white/60">
-                    Copia y pega este script en el SQL Editor de tu proyecto Supabase
-                  </p>
-                </div>
+        <div className="fixed inset-0 z-[1000] grid place-items-center p-4">
+          <button aria-label="Cerrar" className="absolute inset-0 bg-black/40 dark:bg-black/60" onClick={() => setShowSupabaseModal(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="sql-title" className="relative w-full max-w-2xl glass glass-strong panel animate-fadeIn">
+            <div className="flex items-start justify-between gap-3 mb-3 px-2 pt-1">
+              <div className="min-w-0">
+                <h3 id="sql-title" className="text-sm font-semibold flex items-center gap-2">
+                  <Database className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                  Esquema SQL para Supabase
+                </h3>
+                <p className={`text-[11px] mt-0.5 ${T3}`}>Copia y pega este script en el SQL Editor de tu proyecto</p>
               </div>
-              <button
-                onClick={() => setShowSupabaseModal(false)}
-                className="pill-btn glass !w-8 !h-8"
-              >
+              <button aria-label="Cerrar" onClick={() => setShowSupabaseModal(false)} className={CLOSE_BTN}>
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-[16px] rounded-[16px] bg-black/80 dark:bg-black border border-black/10 dark:border-white/10 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-neutral-400">
-                  supabase_habits_schema.sql
-                </span>
+            <div className={`panel-inner ${INSET} p-2 space-y-2`}>
+              <div className="flex items-center justify-between gap-2 pl-2">
+                <span className={`text-xs font-mono truncate ${T3}`}>supabase_habits_schema.sql</span>
                 <button
                   onClick={() => {
                     navigator.clipboard.writeText(SUPABASE_SCHEMA_SQL);
                     setCopiedSql(true);
                     setTimeout(() => setCopiedSql(false), 2000);
                   }}
-                  className="px-4 py-1.5 rounded-full bg-white text-black text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-neutral-200 transition-all"
+                  aria-pressed={copiedSql}
+                  className={`pill ${RING}`}
                 >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>{copiedSql ? '¡Copiado!' : 'Copiar SQL'}</span>
+                  {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-900 dark:text-emerald-100" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedSql ? 'Copiado' : 'Copiar SQL'}
                 </button>
               </div>
-              <pre className="text-xs font-mono text-neutral-300 overflow-x-auto leading-relaxed max-h-72 p-3 rounded-[12px] bg-white/[0.03] border border-white/5">
+              <pre className={`panel-chip text-xs font-mono overflow-x-auto leading-relaxed max-h-72 p-3 bg-black/[0.05] dark:bg-black/[0.30] ${T2}`}>
                 {SUPABASE_SCHEMA_SQL}
               </pre>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                onClick={() => setShowSupabaseModal(false)}
-                className="pill glass font-semibold"
-              >
-                Cerrar
-              </button>
             </div>
           </div>
         </div>

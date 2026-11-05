@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Layers, Mail, Lock, Loader2, AlertCircle, CheckCircle2, Sun, Moon } from 'lucide-react';
+import { Mail, Lock, Loader2, AlertCircle, CheckCircle2, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../lib/use-theme';
+import { T1, T3, INSET, HAIR, RING, METRIC_LABEL, PRIMARY_BTN, SECONDARY_BTN, INPUT, SIGNAL_TEXT } from '../lib/ui';
 
 interface AuthViewProps {
   onSuccess?: () => void;
@@ -94,187 +95,113 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#c8c8cd] dark:bg-[#0a0a0c] text-neutral-900 dark:text-white flex items-center justify-center p-4 relative font-sans antialiased transition-colors duration-200">
-      {/* Botón flotante para Theme Toggle (Memoria Spot UI pill-btn) */}
-      <div className="absolute top-6 right-6 z-20">
+    <div className={`min-h-screen flex items-center justify-center p-4 relative antialiased ${T1}`}>
+      <div aria-hidden className="pointer-events-none fixed -top-40 -left-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
+      <div aria-hidden className="pointer-events-none fixed -bottom-40 -right-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
+
+      {/* pad 6 + 44px button r22 = 28 (.dock) */}
+      <div className="absolute top-4 right-4 md:top-6 md:right-6 z-20 glass dock">
         <button
           onClick={toggleTheme}
-          title={theme === 'dark' ? 'Cambiar a modo claro (Pearl Frost)' : 'Cambiar a modo oscuro (Smoke Glass)'}
-          className="pill-btn glass"
+          aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+          className="pill-btn"
         >
-          {theme === 'dark' ? (
-            <Sun className="w-4 h-4 text-[#FFD600]" />
-          ) : (
-            <Moon className="w-4 h-4 text-[#1a7bfa]" />
-          )}
+          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
       </div>
 
-      <div className="relative z-10 w-full max-w-md p-[24px] sm:p-[28px] rounded-[36px] glass-strong space-y-6">
-        {/* Header con marca */}
-        <div className="flex flex-col items-center text-center space-y-3">
-          <div className="w-12 h-12 rounded-[16px] bg-[#1a7bfa] text-white flex items-center justify-center shadow-sm">
-            <Layers className="w-6 h-6 stroke-[2.2]" />
-          </div>
-          <div>
-            <div className="flex items-center justify-center gap-2">
-              <span className="text-[10px] uppercase tracking-[0.24em] text-[#1a7bfa] font-bold">
-                HABITS // OS
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#1a7bfa]/10 text-[#1a7bfa] border border-[#1a7bfa]/20">
-                Memoria Spot UI
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 dark:text-white mt-1">
-              {isSignUp ? 'Crear Cuenta' : 'Iniciar Sesión'}
-            </h1>
-            <p className="text-xs text-neutral-600 dark:text-white/70 mt-1">
-              {isSignUp
-                ? 'Empieza tu arquitectura de hábitos sincronizada en la nube'
-                : 'Accede a tus hábitos y registros personales'}
+      {/* Form card: pad 12 + 48px field r24 = 36 */}
+      <div className="relative z-10 w-full max-w-sm glass glass-strong rounded-[36px] p-3 flex flex-col gap-2">
+        <div className="flex items-center gap-3 px-2 pt-2 pb-1">
+          <span className={`size-11 shrink-0 rounded-full ${INSET} grid place-items-center`}>
+            <span className="size-2.5 rounded-full bg-gradient-to-br from-sky-500 to-fuchsia-500" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-sm font-semibold uppercase tracking-wider">Habits // OS</h1>
+            <p className={`text-[11px] ${T3}`}>
+              {isSignUp ? 'Crea tu cuenta y sincroniza en la nube' : 'Accede a tus hábitos y registros'}
             </p>
           </div>
         </div>
 
-        {/* Selector de modo (Pills concéntricos) */}
-        <div className="p-1 rounded-full bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.06] dark:border-white/[0.14] flex">
-          <button
-            type="button"
-            onClick={() => {
-              setIsSignUp(false);
-              setErrorMsg(null);
-              setSuccessMsg(null);
-            }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all ${
-              !isSignUp
-                ? 'bg-[#1a7bfa] text-white shadow-sm'
-                : 'text-neutral-700 dark:text-white/70 hover:text-neutral-900 dark:hover:text-white'
-            }`}
-          >
-            Iniciar Sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsSignUp(true);
-              setErrorMsg(null);
-              setSuccessMsg(null);
-            }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all ${
-              isSignUp
-                ? 'bg-[#1a7bfa] text-white shadow-sm'
-                : 'text-neutral-700 dark:text-white/70 hover:text-neutral-900 dark:hover:text-white'
-            }`}
-          >
-            Registrarse
-          </button>
+        {/* pad 6 + 32px pill r16 = 22 */}
+        <div role="radiogroup" aria-label="Modo de acceso" className={`grid grid-cols-2 gap-1 rounded-[22px] ${INSET} p-1.5`}>
+          {[
+            { up: false, label: 'Iniciar sesión' },
+            { up: true, label: 'Registrarse' }
+          ].map((m) => (
+            <button
+              key={m.label}
+              type="button"
+              role="radio"
+              aria-checked={isSignUp === m.up}
+              aria-pressed={isSignUp === m.up}
+              onClick={() => {
+                setIsSignUp(m.up);
+                setErrorMsg(null);
+                setSuccessMsg(null);
+              }}
+              className={`pill w-full ${RING}`}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
 
-        {/* Alertas con paleta oficial */}
-        {errorMsg && (
-          <div className="p-3.5 rounded-[16px] bg-[#FF383C]/10 dark:bg-[#FF4245]/15 border border-[#FF383C]/30 text-[#FF383C] dark:text-[#FF4245] text-xs flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#FF383C] dark:text-[#FF4245]" />
-            <span>{errorMsg}</span>
+        {(errorMsg || successMsg) && (
+          <div role="status" className={`rounded-[24px] ${INSET} border ${HAIR} px-4 py-3 text-xs flex items-start gap-2.5 ${errorMsg ? SIGNAL_TEXT.danger : SIGNAL_TEXT.success}`}>
+            {errorMsg ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
+            <span>{errorMsg || successMsg}</span>
           </div>
         )}
 
-        {successMsg && (
-          <div className="p-3.5 rounded-[16px] bg-[#34C759]/10 dark:bg-[#30D158]/15 border border-[#34C759]/30 text-[#34C759] dark:text-[#30D158] text-xs flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#34C759] dark:text-[#30D158]" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {/* Botón de Google OAuth */}
-        <button
-          type="button"
-          disabled={loading || googleLoading}
-          onClick={handleGoogleSignIn}
-          className="w-full py-2.5 px-4 rounded-full glass hover:bg-black/[0.06] dark:hover:bg-white/[0.1] text-neutral-800 dark:text-white font-semibold text-xs transition-all flex items-center justify-center gap-3 disabled:opacity-50 active:scale-[0.98]"
-        >
+        <button type="button" disabled={loading || googleLoading} onClick={handleGoogleSignIn} className={`${SECONDARY_BTN} w-full !normal-case !tracking-normal !text-sm !font-medium ${T1}`}>
           {googleLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin text-[#1a7bfa]" />
+            <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
             <>
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                <path
-                  fill="#FF383C"
-                  d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"
-                />
-                <path
-                  fill="#1a7bfa"
-                  d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5.1 3.7-8.9z"
-                />
-                <path
-                  fill="#FFCC00"
-                  d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12 0 14.5s.7 4.8 1.9 7.2l3.7-2.9c-.2-.7-.4-1.5-.4-2.3z"
-                />
-                <path
-                  fill="#34C759"
-                  d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2-6.4-4.8L1.9 16.9C3.7 20.6 7.5 23.5 12 23.5z"
-                />
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden>
+                <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z" />
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5.1 3.7-8.9z" />
+                <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12 0 14.5s.7 4.8 1.9 7.2l3.7-2.9c-.2-.7-.4-1.5-.4-2.3z" />
+                <path fill="#34A853" d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2-6.4-4.8L1.9 16.9C3.7 20.6 7.5 23.5 12 23.5z" />
               </svg>
               <span>Continuar con Google</span>
             </>
           )}
         </button>
 
-        {/* Separador */}
-        <div className="relative flex items-center justify-center my-2">
-          <div className="border-t border-black/[0.07] dark:border-white/[0.14] w-full" />
-          <span className="bg-[#c8c8cd] dark:bg-[#1e1e20] px-3 text-[10px] text-neutral-500 uppercase tracking-widest relative font-mono">
-            o con correo
-          </span>
+        <div className="flex items-center gap-3 px-3 py-1" aria-hidden>
+          <span className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.14]" />
+          <span className={`text-[10px] font-bold uppercase tracking-[0.15em] ${T3}`}>o con correo</span>
+          <span className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.14]" />
         </div>
 
-        {/* Formulario */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-neutral-700 dark:text-white/70 block ml-1">
-              Correo Electrónico
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu@correo.com"
-                className="w-full pl-10 pr-4 py-2.5 rounded-[16px] bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.08] dark:border-white/[0.14] text-neutral-900 dark:text-white placeholder:text-neutral-500 text-sm focus:outline-none focus:border-[#1a7bfa] transition-colors"
-              />
-            </div>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+          <label htmlFor="auth-email" className={`px-3 ${METRIC_LABEL}`}>Correo electrónico</label>
+          <div className="relative">
+            <Mail className={`w-4 h-4 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none ${T3}`} />
+            <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" className={`${INPUT} !pl-11`} />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-neutral-700 dark:text-white/70 block ml-1">
-              Contraseña
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 rounded-[16px] bg-black/[0.04] dark:bg-black/[0.25] border border-black/[0.08] dark:border-white/[0.14] text-neutral-900 dark:text-white placeholder:text-neutral-500 text-sm focus:outline-none focus:border-[#1a7bfa] transition-colors"
-              />
-            </div>
+          <label htmlFor="auth-password" className={`px-3 pt-1 ${METRIC_LABEL}`}>Contraseña</label>
+          <div className="relative">
+            <Lock className={`w-4 h-4 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none ${T3}`} />
+            <input
+              id="auth-password"
+              type="password"
+              autoComplete={isSignUp ? 'new-password' : 'current-password'}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className={`${INPUT} !pl-11`}
+            />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-full bg-[#1a7bfa] text-white font-semibold text-xs tracking-wider uppercase hover:opacity-90 transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] shadow-sm mt-2"
-          >
-            {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin text-white" />
-            ) : isSignUp ? (
-              'Crear Cuenta Gratuita'
-            ) : (
-              'Iniciar Sesión'
-            )}
+          <button type="submit" disabled={loading} className={`${PRIMARY_BTN} w-full mt-2`}>
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
           </button>
         </form>
       </div>
