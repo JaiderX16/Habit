@@ -1,0 +1,28 @@
+<!--
+  Memoria Spot UI — theme bootstrap. Paste inside <head>, BEFORE the app's
+  script and stylesheet, so the right theme is applied on the first paint
+  (no light/dark flash). Pair it with assets/use-theme.ts.
+
+  - "memoria-theme" = "light" | "dark" in localStorage wins;
+  - otherwise the OS preference (prefers-color-scheme) is followed.
+-->
+<meta name="theme-color" content="#0a0a0c" />
+<script>
+  (function () {
+    var theme;
+    try { theme = localStorage.getItem('memoria-theme'); } catch (e) {}
+    if (theme !== 'light' && theme !== 'dark') {
+      theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    if (theme === 'dark') document.documentElement.classList.add('dark');
+    document.documentElement.style.colorScheme = theme;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0a0a0c' : '#c8c8cd');
+  })();
+</script>
+
+<!--
+  Body for a full-screen app (map, canvas, video): the content is the field.
+  For a scrolling document page use bg-[#c8c8cd] / dark:bg-[#0a0a0c] instead.
+-->
+<!-- <body class="bg-[#c8c8cd] text-neutral-900 dark:bg-black dark:text-white antialiased overflow-hidden select-none"> -->
