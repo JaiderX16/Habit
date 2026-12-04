@@ -366,7 +366,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 disabled={!isSupabaseConfigured || loading || appleLoading || googleLoading}
                 loading={appleLoading}
                 onClick={handleAppleSignIn}
-                className={`!h-14 !w-full !whitespace-nowrap !rounded-2xl !text-[13px] !text-neutral-950 ${RING}`}
+                className={`!h-11 !w-full !whitespace-nowrap !rounded-full !text-[13px] !text-neutral-950 ${RING}`}
               >
                 Continuar con Apple
               </Button>
@@ -378,7 +378,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 disabled={!isSupabaseConfigured || loading || appleLoading || googleLoading}
                 loading={googleLoading}
                 onClick={handleGoogleSignIn}
-                className={`!h-14 !w-full !whitespace-nowrap !rounded-2xl !text-[13px] !text-neutral-950 ${RING}`}
+                className={`!h-11 !w-full !whitespace-nowrap !rounded-full !text-[13px] !text-neutral-950 ${RING}`}
               >
                 Continuar con Google
               </Button>
@@ -387,7 +387,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 variant="glass"
                 icon={<Mail className="size-5" />}
                 onClick={() => setShowEmailForm(true)}
-                className={`!h-14 !w-full !whitespace-nowrap !rounded-2xl !text-[13px] ${RING}`}
+                className={`!h-11 !w-full !whitespace-nowrap !rounded-full !text-[13px] ${RING}`}
               >
                 Continuar con correo
               </Button>
