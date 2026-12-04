@@ -2081,6 +2081,10 @@
   justify-self: end;
 }
 
+.lg-sheet-close {
+  margin-inline-end: 10px;
+}
+
 .lg-sheet-close[data-side="near"],
 .lg-sheet-bar:has(> .lg-sheet-action) > .lg-sheet-close {
   grid-column: 1;
