@@ -1857,9 +1857,11 @@ export default function App() {
 
       <nav
         aria-label="Navegación principal"
-        className="fixed bottom-4 left-1/2 z-[900] -translate-x-1/2"
+        className="fixed left-1/2 z-[900] -translate-x-1/2"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom) + 1.5rem)' }}
       >
         <TabBar
+          className="habit-dock"
           aria-label="Secciones"
           value={view}
           items={[
