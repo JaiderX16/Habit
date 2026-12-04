@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { AlertCircle, Apple, ArrowLeft, Check, CheckCircle2, Lock, Mail, Moon, Sun } from 'lucide-react';
+import { AlertCircle, Apple, Check, CheckCircle2, Lock, Mail, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../lib/use-theme';
-import { T1, T3, INSET, HAIR, METRIC_LABEL, RING, SIGNAL_TEXT } from '../lib/ui';
-import { Button, Glass, Input as GlassInput, SegmentedControl } from '../../glisse/src';
+import { Button, Input, SegmentedControl } from '../../glisse/src';
 
 interface AuthViewProps {
   onSuccess?: () => void;
@@ -21,7 +20,6 @@ const GoogleMark = () => (
 export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
   const { theme, toggleTheme } = useTheme();
   const [isSignUp, setIsSignUp] = useState(false);
-  const [showEmailForm, setShowEmailForm] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -129,27 +127,11 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
     }
   };
 
-  const renderNotice = () => {
-    if (!isSupabaseConfigured) {
-      return (
-        <div role="alert" className={`rounded-2xl ${INSET} border ${HAIR} px-4 py-3 text-xs flex items-start gap-2.5 ${SIGNAL_TEXT.warn}`}>
-          <AlertCircle className="size-4 shrink-0" />
-          <span>
-            Faltan VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY. Usa .env.local en desarrollo y configúralas en Vercel para producción.
-          </span>
-        </div>
-      );
-    }
-    if (errorMsg || successMsg) {
-      return (
-        <div role="status" className={`rounded-2xl ${INSET} border ${HAIR} px-4 py-3 text-xs flex items-start gap-2.5 ${errorMsg ? SIGNAL_TEXT.danger : SIGNAL_TEXT.success}`}>
-          {errorMsg ? <AlertCircle className="size-4 shrink-0" /> : <CheckCircle2 className="size-4 shrink-0" />}
-          <span>{errorMsg || successMsg}</span>
-        </div>
-      );
-    }
-    return null;
-  };
+  const notice = !isSupabaseConfigured
+    ? { error: true, text: 'Faltan VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY. Usa .env.local en desarrollo y configúralas en Vercel para producción.' }
+    : errorMsg || successMsg
+    ? { error: Boolean(errorMsg), text: errorMsg || successMsg }
+    : null;
 
   const handleAccessModeChange = (value: string) => {
     setIsSignUp(value === 'register');
@@ -157,37 +139,34 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
     setSuccessMsg(null);
   };
 
+  const busy = !isSupabaseConfigured || loading || appleLoading || googleLoading;
+
   return (
-    <main className={`auth-backdrop relative isolate min-h-[100svh] overflow-hidden antialiased ${T1}`}>
-      <div aria-hidden className="pointer-events-none absolute inset-0 auth-mobile-halo" />
+    <main
+      className="relative flex min-h-[100svh] flex-col items-center px-5 text-label md:justify-center md:px-6 md:py-16"
+      style={{
+        paddingTop: 'max(env(safe-area-inset-top), 16px)',
+        paddingBottom: 'max(env(safe-area-inset-bottom), 24px)'
+      }}
+    >
+      <Button
+        size="lg"
+        icon={theme === 'dark' ? <Sun /> : <Moon />}
+        onClick={toggleTheme}
+        aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+        className="!absolute right-4 top-4 md:right-6 md:top-6"
+      />
 
-      <Glass className="!absolute top-4 right-4 md:top-6 md:right-6 z-20 rounded-full p-1.5">
-        <Button
-          icon={theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          onClick={toggleTheme}
-          aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-          className="!h-11 !w-11 !p-0"
-        />
-      </Glass>
+      <div className="flex w-full max-w-sm flex-1 flex-col md:flex-none md:rounded-[32px] md:bg-card md:p-8 md:[corner-shape:squircle]">
+        <div className="flex flex-1 flex-col items-center justify-center pb-8 pt-16 text-center md:flex-none md:pt-0">
+          <span className="mb-5 grid size-[72px] place-items-center rounded-[18px] bg-label text-bg [corner-shape:squircle]">
+            <Check className="size-9" strokeWidth={2.75} aria-hidden />
+          </span>
+          <h1 className="text-title-1">Habits</h1>
+          <p className="mt-1 text-subhead text-label-2">Construye hábitos, un día a la vez.</p>
+        </div>
 
-      <div className="relative z-10 hidden min-h-[100svh] items-center justify-center px-6 py-16 md:flex">
-        <Glass
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="desktop-auth-title"
-          className="w-full max-w-md rounded-[32px] p-4 flex flex-col gap-3"
-        >
-          <div className="flex items-center gap-3 px-2 pt-1">
-            <span className={`size-11 shrink-0 rounded-2xl ${INSET} grid place-items-center`}>
-              <Check className="size-5" />
-            </span>
-            <div className="min-w-0">
-              <h1 id="desktop-auth-title" className="text-sm font-semibold uppercase tracking-[0.14em]">Habits // OS</h1>
-              <p className={`text-xs mt-0.5 ${T3}`}>Construye hábitos, un día a la vez.</p>
-            </div>
-          </div>
-
+        <div className="flex flex-col gap-3">
           <SegmentedControl
             aria-label="Modo de acceso"
             value={isSignUp ? 'register' : 'login'}
@@ -196,206 +175,64 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
               { value: 'register', label: 'Registrarse' }
             ]}
             onValueChange={handleAccessModeChange}
-            className="self-center"
+            className="mb-1 self-center"
           />
 
-          {renderNotice()}
-
-          <Button
-            type="button"
-            disabled={!isSupabaseConfigured || loading || googleLoading}
-            loading={googleLoading}
-            onClick={handleGoogleSignIn}
-            icon={<GoogleMark />}
-            className="w-full"
-          >
+          <Button size="lg" icon={<Apple className="fill-current" />} disabled={busy} loading={appleLoading} onClick={handleAppleSignIn} className="w-full">
+            Continuar con Apple
+          </Button>
+          <Button size="lg" icon={<GoogleMark />} disabled={busy} loading={googleLoading} onClick={handleGoogleSignIn} className="w-full">
             Continuar con Google
           </Button>
 
-          <div className="flex items-center gap-3 px-3 py-1" aria-hidden>
-            <span className="h-px flex-1 bg-black/10 dark:bg-white/15" />
-            <span className={`text-[10px] font-bold uppercase tracking-[0.15em] ${T3}`}>o con correo</span>
-            <span className="h-px flex-1 bg-black/10 dark:bg-white/15" />
+          <div className="flex items-center gap-3 py-1" aria-hidden>
+            <span className="h-px flex-1 scale-y-50 bg-separator" />
+            <span className="text-footnote text-label-2">o con correo</span>
+            <span className="h-px flex-1 scale-y-50 bg-separator" />
           </div>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-            <label htmlFor="desktop-auth-email" className={`px-3 ${METRIC_LABEL}`}>Correo electrónico</label>
-            <GlassInput
-              id="desktop-auth-email"
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+            <Input
               type="email"
               autoComplete="email"
               required
               value={email}
               onValueChange={setEmail}
-              placeholder="tu@correo.com"
+              placeholder="Correo electrónico"
+              aria-label="Correo electrónico"
               icon={<Mail />}
               size="lg"
-              className="!max-w-none"
+              style={{ maxWidth: 'none' }}
             />
-
-            <label htmlFor="desktop-auth-password" className={`px-3 pt-1 ${METRIC_LABEL}`}>Contraseña</label>
-            <GlassInput
-              id="desktop-auth-password"
+            <Input
               type="password"
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
               required
               value={password}
               onValueChange={setPassword}
-              placeholder="••••••••"
+              placeholder="Contraseña"
+              aria-label="Contraseña"
               icon={<Lock />}
               size="lg"
-              className="!max-w-none"
+              style={{ maxWidth: 'none' }}
             />
 
-            <Button
-              type="submit"
-              variant="filled"
-              tint="var(--lg-fill)"
-              disabled={!isSupabaseConfigured || loading}
-              loading={loading}
-              className="w-full mt-1"
-            >
+            {notice && (
+              <p
+                role={notice.error ? 'alert' : 'status'}
+                className={`flex items-start gap-2 px-1 text-footnote ${notice.error ? 'text-red' : 'text-green'}`}
+              >
+                {notice.error ? <AlertCircle className="mt-px size-4 shrink-0" aria-hidden /> : <CheckCircle2 className="mt-px size-4 shrink-0" aria-hidden />}
+                <span>{notice.text}</span>
+              </p>
+            )}
+
+            <Button type="submit" variant="filled" size="lg" disabled={!isSupabaseConfigured || loading} loading={loading} className="mt-1 w-full">
               {isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
             </Button>
           </form>
-        </Glass>
+        </div>
       </div>
-
-      <section
-        aria-labelledby="mobile-auth-title"
-        className="relative z-10 flex min-h-[100svh] flex-col px-6 md:hidden"
-        style={{
-          paddingTop: 'max(5rem, env(safe-area-inset-top))',
-          paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))'
-        }}
-      >
-        {showEmailForm ? (
-          <div className="mx-auto flex w-full max-w-sm flex-1 flex-col pt-5">
-            <Button
-              type="button"
-              onClick={() => {
-                setShowEmailForm(false);
-                setErrorMsg(null);
-                setSuccessMsg(null);
-              }}
-              icon={<ArrowLeft className="size-4" />}
-              className={`mb-7 !h-11 !w-fit !rounded-full !border-transparent !bg-transparent !px-3 !text-sm !font-medium !text-neutral-600 dark:!text-neutral-300 hover:!text-neutral-950 dark:hover:!text-white ${RING}`}
-            >
-              Volver
-            </Button>
-            <div className="mb-6">
-              <h1 id="mobile-auth-title" className="text-3xl font-semibold tracking-tight">
-                {isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
-              </h1>
-              <p className={`mt-2 text-sm ${T3}`}>Accede a tus hábitos y registros.</p>
-            </div>
-
-            <SegmentedControl
-              aria-label="Modo de acceso"
-              value={isSignUp ? 'register' : 'login'}
-              items={[
-                { value: 'login', label: 'Iniciar sesión' },
-                { value: 'register', label: 'Registrarse' }
-              ]}
-              onValueChange={handleAccessModeChange}
-              className="mb-5 self-center"
-            />
-
-            {renderNotice()}
-
-            <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-2">
-              <label htmlFor="mobile-auth-email" className={`px-3 ${METRIC_LABEL}`}>Correo electrónico</label>
-              <GlassInput
-                id="mobile-auth-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onValueChange={setEmail}
-                placeholder="tu@correo.com"
-                icon={<Mail />}
-                size="lg"
-                className="!max-w-none"
-              />
-
-              <label htmlFor="mobile-auth-password" className={`px-3 pt-2 ${METRIC_LABEL}`}>Contraseña</label>
-              <GlassInput
-                id="mobile-auth-password"
-                type="password"
-                autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                required
-                value={password}
-                onValueChange={setPassword}
-                placeholder="••••••••"
-                icon={<Lock />}
-                size="lg"
-                className="!max-w-none"
-              />
-
-              <Button
-                type="submit"
-                variant="filled"
-                tint="var(--lg-fill)"
-                disabled={!isSupabaseConfigured || loading}
-                loading={loading}
-                className={`mt-4 !h-14 !w-full !rounded-2xl ${RING}`}
-              >
-                {isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
-              </Button>
-            </form>
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-1 flex-col items-center justify-center pb-10 text-center">
-              <div className="relative mb-7">
-                <div aria-hidden className="absolute -inset-12 rounded-full bg-white/10 blur-3xl" />
-                <span className="relative grid size-16 place-items-center rounded-[22px] bg-white text-neutral-950 shadow-[0_8px_32px_rgba(255,255,255,0.12)] dark:bg-neutral-100">
-                  <Check className="size-7" strokeWidth={2.5} />
-                </span>
-              </div>
-              <h1 id="mobile-auth-title" className="text-3xl font-semibold tracking-tight">Habits // OS</h1>
-              <p className={`mt-2 max-w-xs text-sm ${T3}`}>Construye hábitos, un día a la vez.</p>
-            </div>
-
-            <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
-              <Button
-                type="button"
-                variant="filled"
-                tint="#ffffff"
-                icon={<Apple className="size-5 fill-current" />}
-                disabled={!isSupabaseConfigured || loading || appleLoading || googleLoading}
-                loading={appleLoading}
-                onClick={handleAppleSignIn}
-                className={`!h-11 !w-full !whitespace-nowrap !rounded-full !text-[13px] !text-neutral-950 ${RING}`}
-              >
-                Continuar con Apple
-              </Button>
-              <Button
-                type="button"
-                variant="filled"
-                tint="#e4e4e7"
-                icon={<GoogleMark />}
-                disabled={!isSupabaseConfigured || loading || appleLoading || googleLoading}
-                loading={googleLoading}
-                onClick={handleGoogleSignIn}
-                className={`!h-11 !w-full !whitespace-nowrap !rounded-full !text-[13px] !text-neutral-950 ${RING}`}
-              >
-                Continuar con Google
-              </Button>
-              <Button
-                type="button"
-                variant="glass"
-                icon={<Mail className="size-5" />}
-                onClick={() => setShowEmailForm(true)}
-                className={`!h-11 !w-full !whitespace-nowrap !rounded-full !text-[13px] ${RING}`}
-              >
-                Continuar con correo
-              </Button>
-              {renderNotice()}
-            </div>
-          </>
-        )}
-      </section>
     </main>
   );
 };

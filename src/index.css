@@ -2,326 +2,186 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Memoria Spot UI — glass layer (tokens + component classes).
- *
- * Extracted from the reference implementation (MemorIA Splat Viewer,
- * src/index.css). Copy this file into a new project and import it after
- * Tailwind's base layer (e.g. at the end of src/index.css). Components only
- * compose these classes; every color and size lives in the tokens below.
- *
- * Requires: Tailwind with `darkMode: ["class"]` (v3) or
- * `@custom-variant dark (&:where(.dark, .dark *));` (v4), and the `dark`
- * class toggled on <html> (see theme-prepaint.html and use-theme.ts).
- *
- * Concentric radii: every nested surface uses
- *   inner radius = outer radius − padding between them
- * so curves stay parallel (28 → 16 → 8 in panels, 22 + 6 = 28 in docks).
+ * Sistema visual tipo iOS.
+ * Colores = colores de sistema de Apple (grouped background, labels, fills, separators).
+ * Tipografía = escala de Dynamic Type (Large Title 34 → Caption 11).
+ * Glisse ya trae los colores de acento de iOS: no se sobrescriben.
  */
-@layer base {
-  :root {
-    /* Geometry */
-    --ui-pad: 6px;                 /* dock / pill-group padding */
-    --ui-btn: 44px;                /* pill icon button (touch-friendly) */
-    --ui-dock-radius: calc(var(--ui-btn) / 2 + var(--ui-pad));              /* 28px */
-    --ui-panel-radius: 28px;
-    --ui-panel-pad: 12px;
-    --ui-inner-radius: calc(var(--ui-panel-radius) - var(--ui-panel-pad)); /* 16px */
-    --ui-chip-radius: calc(var(--ui-inner-radius) - 8px);                  /* 8px  */
-
-    --glass-bg: rgba(255, 255, 255, 0.76);
-    --glass-bg-strong: rgba(250, 250, 250, 0.92);
-    --glass-border: rgba(39, 39, 42, 0.12);
-    --glass-highlight: rgba(255, 255, 255, 0.82);
-    --glass-depth: 0 16px 48px -16px rgba(24, 24, 27, 0.14);
-    --glass-blur: 32px;
-    --ui-field: #f4f4f5;
-    --ui-ink: #18181b;
-    --ui-ink-2: #3f3f46;
-    --ui-ink-3: #71717a;
-    --ui-hover: rgba(24, 24, 27, 0.06);
-    --ui-pressed: rgba(24, 24, 27, 0.11);
-    --ui-divider: rgba(24, 24, 27, 0.12);
-    --ui-focus: #52525b;
-    --ui-danger-hover-bg: rgba(244, 63, 94, 0.12);
-    --ui-danger-hover-text: #9f1239;
-    --page-glow-a: rgba(24, 24, 27, 0.045);
-    --page-glow-b: rgba(113, 113, 122, 0.045);
-    --page-glow-c: rgba(24, 24, 27, 0.025);
-  }
-
-  .dark {
-    --glass-bg: rgba(30, 30, 32, 0.78);
-    --glass-bg-strong: rgba(18, 18, 20, 0.93);
-    --glass-border: rgba(244, 244, 245, 0.14);
-    --glass-highlight: rgba(255, 255, 255, 0.08);
-    --glass-depth: 0 16px 48px -16px rgba(0, 0, 0, 0.58);
-    --glass-blur: 32px;
-    --ui-field: #09090b;
-    --ui-ink: #fafafa;
-    --ui-ink-2: rgba(228, 228, 231, 0.9);
-    --ui-ink-3: rgba(161, 161, 170, 0.78);
-    --ui-hover: rgba(244, 244, 245, 0.08);
-    --ui-pressed: rgba(244, 244, 245, 0.14);
-    --ui-divider: rgba(244, 244, 245, 0.14);
-    --ui-focus: #e4e4e7;
-    --ui-danger-hover-bg: rgba(244, 63, 94, 0.2);
-    --ui-danger-hover-text: #ffe4e6;
-    --page-glow-a: rgba(255, 255, 255, 0.045);
-    --page-glow-b: rgba(161, 161, 170, 0.035);
-    --page-glow-c: rgba(0, 0, 0, 0);
-  }
+:root {
+  --ios-bg: #f2f2f7;
+  --ios-card: #ffffff;
+  --ios-fill: rgb(120 120 128 / 0.12);
+  --ios-fill-strong: rgb(120 120 128 / 0.2);
+  --ios-label: #000000;
+  --ios-label-2: rgb(60 60 67 / 0.6);
+  --ios-label-3: rgb(60 60 67 / 0.3);
+  --ios-separator: rgb(60 60 67 / 0.29);
+  --ios-accent: #007aff;
+  --ios-green: #34c759;
+  --ios-orange: #ff9500;
+  --ios-red: #ff3b30;
 }
 
-@layer components {
-  /* Frosted surface for every floating piece: panels, docks, bars, toasts. */
-  .glass {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-    backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-    color: var(--ui-ink);
-    box-shadow:
-      inset 0 1px 0 var(--glass-highlight),
-      var(--glass-depth);
-  }
-  /* Modals, sheets, menus: must hide what is behind them. */
-  .glass-strong {
-    background: var(--glass-bg-strong);
-  }
+.dark {
+  --ios-bg: #000000;
+  --ios-card: #1c1c1e;
+  --ios-fill: rgb(118 118 128 / 0.24);
+  --ios-fill-strong: rgb(118 118 128 / 0.36);
+  --ios-label: #ffffff;
+  --ios-label-2: rgb(235 235 245 / 0.6);
+  --ios-label-3: rgb(235 235 245 / 0.3);
+  --ios-separator: rgb(84 84 88 / 0.65);
+  --ios-accent: #0a84ff;
+  --ios-green: #30d158;
+  --ios-orange: #ff9f0a;
+  --ios-red: #ff453a;
+}
 
-  /* Pill container for .pill-btn children: 6px pad + 22px button radius = 28px. */
-  .dock {
-    display: flex;
-    gap: 4px;
-    padding: var(--ui-pad);
-    border-radius: var(--ui-dock-radius);
-  }
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
 
-  /* 44px circular icon button (16px icon inside). */
-  .pill-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--ui-btn);
-    height: var(--ui-btn);
-    border-radius: 9999px;
-    color: var(--ui-ink-2);
-    transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+  --color-bg: var(--ios-bg);
+  --color-card: var(--ios-card);
+  --color-fill: var(--ios-fill);
+  --color-fill-strong: var(--ios-fill-strong);
+  --color-label: var(--ios-label);
+  --color-label-2: var(--ios-label-2);
+  --color-label-3: var(--ios-label-3);
+  --color-separator: var(--ios-separator);
+  --color-accent: var(--ios-accent);
+  --color-green: var(--ios-green);
+  --color-orange: var(--ios-orange);
+  --color-red: var(--ios-red);
+
+  /* Dynamic Type (tamaño / interlineado / peso / tracking) */
+  --text-large-title: 34px;
+  --text-large-title--line-height: 41px;
+  --text-large-title--font-weight: 700;
+  --text-large-title--letter-spacing: 0.01em;
+  --text-title-1: 28px;
+  --text-title-1--line-height: 34px;
+  --text-title-1--font-weight: 700;
+  --text-title-2: 22px;
+  --text-title-2--line-height: 28px;
+  --text-title-2--font-weight: 700;
+  --text-title-3: 20px;
+  --text-title-3--line-height: 25px;
+  --text-title-3--font-weight: 600;
+  --text-headline: 17px;
+  --text-headline--line-height: 22px;
+  --text-headline--font-weight: 600;
+  --text-body: 17px;
+  --text-body--line-height: 22px;
+  --text-callout: 16px;
+  --text-callout--line-height: 21px;
+  --text-subhead: 15px;
+  --text-subhead--line-height: 20px;
+  --text-footnote: 13px;
+  --text-footnote--line-height: 18px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption-2: 11px;
+  --text-caption-2--line-height: 13px;
+}
+
+@layer base {
+  html {
+    background-color: var(--ios-bg);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background-color: var(--ios-bg);
+    color: var(--ios-label);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
-  .pill-btn:hover {
-    background: var(--ui-hover);
-    color: var(--ui-ink);
-  }
-  .pill-btn:active {
-    transform: scale(0.94);
-  }
-  .pill-btn:focus-visible,
-  .pill:focus-visible {
-    outline: 2px solid var(--ui-focus);
+  :focus-visible {
+    outline: 2px solid var(--ios-accent);
     outline-offset: 2px;
   }
-  .pill-btn[aria-pressed='true'] {
-    background: var(--ui-pressed);
-    color: var(--ui-ink);
-  }
-  /* Destructive: neutral at rest, red only as the user reaches for it. */
-  .pill-btn--danger:hover {
-    background: var(--ui-danger-hover-bg);
-    color: var(--ui-danger-hover-text);
-  }
-
-  /* 32px text pill: segmented options, toggles in option bars. */
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 9999px;
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--ui-ink-2);
-    transition: background-color 150ms ease, color 150ms ease;
-  }
-  .pill:hover {
-    background: var(--ui-hover);
-    color: var(--ui-ink);
-  }
-  .pill[aria-pressed='true'] {
-    background: var(--ui-pressed);
-    color: var(--ui-ink);
-  }
-
-  /* Panel 28/12 → inset group 16 → chip 8. */
-  .panel {
-    border-radius: var(--ui-panel-radius);
-    padding: var(--ui-panel-pad);
-  }
-  .panel-inner {
-    border-radius: var(--ui-inner-radius);
-  }
-  .panel-chip {
-    border-radius: var(--ui-chip-radius);
-  }
-
-  .dock-divider {
-    align-self: center;
-    width: 60%;
-    height: 1px;
-    background: var(--ui-divider);
-  }
-  .dock-divider--vertical {
-    width: 1px;
-    height: 20px;
-  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pill-btn,
-  .pill {
-    transition: none;
-  }
-  .pill-btn:active {
-    transform: none;
-  }
-}
-
-/* Click / tap feedback ring drawn over full-bleed content (map, canvas, video).
-   It contrasts with the content, not with the glass. */
 @layer components {
-  .nav-ripple {
+  /* Lista agrupada con inserción (inset grouped). */
+  .ios-group {
+    background: var(--ios-card);
+    border-radius: 26px;
+    corner-shape: squircle;
+    overflow: hidden;
+  }
+  .ios-section-header {
+    padding: 0 20px 7px;
+    font-size: 13px;
+    line-height: 18px;
+    text-transform: uppercase;
+    color: var(--ios-label-2);
+  }
+  .ios-section-footer {
+    padding: 7px 20px 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ios-label-2);
+  }
+
+  /* Fila: 44pt mínimo, márgenes de 16, separador insertado desde el texto. */
+  .ios-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 11px 16px;
+    width: 100%;
+    text-align: left;
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .ios-row + .ios-row::before {
+    content: '';
     position: absolute;
-    width: 44px;
-    height: 44px;
-    margin: -22px 0 0 -22px;
-    border-radius: 9999px;
-    border: 2px solid rgba(23, 23, 23, 0.85);
-    box-shadow: 0 0 18px rgba(125, 211, 252, 0.55);
-    pointer-events: none;
-    animation: nav-ripple 650ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    top: 0;
+    right: 0;
+    left: var(--sep-inset, 16px);
+    height: 1px;
+    transform: scaleY(0.5);
+    transform-origin: top;
+    background: var(--ios-separator);
   }
-  .nav-ripple--map {
-    border-color: #0e7490; /* cyan-700: tool signal */
+  button.ios-row {
+    transition: background-color 150ms ease;
   }
-  .dark .nav-ripple {
-    border-color: rgba(255, 255, 255, 0.9);
+  button.ios-row:active {
+    background: var(--ios-fill);
   }
-  .dark .nav-ripple--map {
-    border-color: #67e8f9; /* cyan-300 */
+
+  /* Icono de fila tipo Ajustes: 30pt, radio 7. */
+  .ios-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    corner-shape: squircle;
+    background: var(--ios-fill);
+    color: var(--ios-label);
   }
-}
-
-@keyframes nav-ripple {
-  from {
-    transform: scale(0.25);
-    opacity: 1;
+  .ios-icon > svg {
+    width: 18px;
+    height: 18px;
   }
-  to {
-    transform: scale(1.4);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-ripple {
-    animation-duration: 1ms;
-  }
-}
-
-@layer base {
-  body {
-    background-color: var(--ui-field);
-    color: var(--ui-ink);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  }
-}
-
-html[data-theme='light'] {
-  --lg-foreground: #18181b;
-  --lg-muted: rgb(82 82 91 / 0.72);
-  --lg-glass: rgb(255 255 255 / 0.7);
-  --lg-glass-active: rgb(228 228 231 / 0.94);
-  --lg-glass-clear: rgb(255 255 255 / 0.3);
-  --lg-edge: rgb(63 63 70 / 0.16);
-  --lg-drop: rgb(24 24 27 / 0.12);
-  --lg-selection: rgb(39 39 42 / 0.12);
-  --lg-tab-selection: rgb(39 39 42 / 0.12);
-  --lg-segment-track: rgb(39 39 42 / 0.08);
-  --lg-segment-thumb: #fff;
-  --lg-segment-label: #27272a;
-  --lg-field-glass: rgb(250 250 250 / 0.82);
-  --lg-field-glass-active: rgb(244 244 245 / 0.96);
-  --lg-field-outline: rgb(63 63 70 / 0.18);
-  --lg-placeholder: rgb(82 82 91 / 0.62);
-  --lg-surface: rgb(250 250 250 / 0.96);
-  --lg-surface-edge: rgb(63 63 70 / 0.15);
-  --lg-shadow: rgb(24 24 27 / 0.16);
-  --lg-fill: #27272a;
-  --lg-ring: #52525b;
-}
-
-html[data-theme='dark'] {
-  --lg-foreground: #fafafa;
-  --lg-muted: rgb(212 212 216 / 0.72);
-  --lg-glass: rgb(39 39 42 / 0.84);
-  --lg-glass-active: rgb(63 63 70 / 0.92);
-  --lg-glass-clear: rgb(244 244 245 / 0.12);
-  --lg-edge: rgb(244 244 245 / 0.16);
-  --lg-drop: rgb(0 0 0 / 0.26);
-  --lg-selection: rgb(244 244 245 / 0.16);
-  --lg-tab-selection: rgb(244 244 245 / 0.16);
-  --lg-tab-well: rgb(244 244 245 / 0.1);
-  --lg-tab-vivid: #f4f4f5 18%;
-  --lg-segment-track: rgb(244 244 245 / 0.1);
-  --lg-segment-thumb: rgb(244 244 245 / 0.2);
-  --lg-segment-label: #fafafa;
-  --lg-field-glass: rgb(39 39 42 / 0.84);
-  --lg-field-glass-active: rgb(63 63 70 / 0.92);
-  --lg-field-outline: rgb(244 244 245 / 0.16);
-  --lg-placeholder: rgb(212 212 216 / 0.72);
-  --lg-surface: rgb(24 24 27 / 0.96);
-  --lg-surface-edge: rgb(244 244 245 / 0.14);
-  --lg-shadow: rgb(0 0 0 / 0.48);
-  --lg-fill: #52525b;
-  --lg-ring: #fafafa;
-}
-
-body {
-  background-image:
-    radial-gradient(ellipse at 12% 0%, var(--page-glow-a), transparent 44%),
-    radial-gradient(ellipse at 92% 16%, var(--page-glow-b), transparent 38%),
-    radial-gradient(ellipse at 52% 100%, var(--page-glow-c), transparent 42%);
-  background-attachment: fixed;
-}
-
-.auth-backdrop {
-  background-color: var(--ui-field);
-}
-
-.auth-mobile-halo {
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(24, 24, 27, 0.045), transparent 42%),
-    radial-gradient(ellipse at 50% 100%, var(--page-glow-a), transparent 58%);
-}
-
-.dark .auth-mobile-halo {
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.045), transparent 42%),
-    radial-gradient(ellipse at 50% 100%, var(--page-glow-a), transparent 58%);
 }
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-fadeIn { animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-@media (prefers-reduced-motion: reduce) { .animate-fadeIn { animation: none; } }
-
-.habit-dock.lg-tab-bar[data-icons] {
-  --lg-tab-selected: #0a84ff;
+.animate-fadeIn { animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn { animation: none; }
+  button.ios-row { transition: none; }
 }

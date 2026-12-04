@@ -3,8 +3,6 @@ import {
   Check,
   Plus,
   Flame,
-  Calendar,
-  BarChart3,
   Trash2,
   Database,
   RotateCcw,
@@ -16,55 +14,39 @@ import {
   Brain,
   Target,
   ChevronRight,
-  ChevronLeft,
   Award,
-  TrendingUp,
-  TrendingDown,
   Activity,
   AlertCircle,
   Copy,
-  X,
   CheckCircle2,
-  Circle,
-  Layers,
-  Info,
-  Loader2,
-  LogOut,
   User as UserIcon,
-  Sun,
   Moon,
   Settings2,
   Zap,
   CheckCheck,
-  GripVertical
+  GripVertical,
+  BarChart3,
+  Cloud
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import type { Habit, Logs, Signal } from './utils/types';
 import { AuthView } from './components/AuthView';
 import { useTheme } from './lib/use-theme';
-import { Button, Dialog, Glass, Input, Modal, Progress, SegmentedControl, Sheet, Switch, TabBar } from '../glisse/src';
-import {
-  T1, T2, T3, INSET, HAIR, HOVER, PRESSED, RING, SECTION_LABEL, METRIC_LABEL,
-  PRIMARY_BTN, SECONDARY_BTN, INPUT, BADGE, STATUS_BADGE, DOT, SIGNAL_TEXT, CLOSE_BTN
-} from './lib/ui';
+import { Button, Dialog, Glass, Input, Modal, Progress, SegmentedControl, Sheet, Spinner, Switch, TabBar } from '../glisse/src';
 
 // 100% → éxito, ≥60 → ok, >0 → aviso, 0 → idle
 const statusOf = (pct: number): Signal => (pct === 100 ? 'success' : pct >= 60 ? 'ok' : pct > 0 ? 'warn' : 'idle');
+const DOT: Record<Signal, string> = { success: 'bg-green', ok: 'bg-accent', warn: 'bg-orange', idle: 'bg-transparent' };
 const VIEW_TITLES = {
   hoy: 'Hoy',
   habitos: 'Hábitos',
   progreso: 'Progreso',
   ajustes: 'Ajustes'
 } as const;
-// Intensidad monocroma para mapas de calor (sin rellenos de acento).
+// Intensidad del acento para mapas de calor.
 const heat = (pct: number) =>
-  pct === 0
-    ? `${INSET} ${T3}`
-    : pct < 40
-    ? `bg-neutral-900/15 dark:bg-white/15 ${T1}`
-    : pct < 75
-    ? `bg-neutral-900/40 dark:bg-white/40 ${T1}`
-    : 'bg-neutral-900 text-white dark:bg-white dark:text-black/85';
+  pct === 0 ? 'bg-fill text-label-2' : pct < 40 ? 'bg-accent/25' : pct < 75 ? 'bg-accent/55' : 'bg-accent text-white';
+const CATEGORIES = ['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'];
 
 // ============================================================================
 // UTILIDADES DE FECHAS
@@ -145,16 +127,6 @@ const ICON_MAP: Record<string, any> = {
   Zap
 };
 
-// Categoría = punto de señal + palabra (nunca relleno).
-const CATEGORY_DOT: Record<string, string> = {
-  'Salud Física': 'bg-neutral-900 dark:bg-neutral-100',
-  Mente: 'bg-neutral-700 dark:bg-neutral-300',
-  Enfoque: 'bg-neutral-600 dark:bg-neutral-400',
-  Vitalidad: 'bg-neutral-500 dark:bg-neutral-500',
-  Descanso: 'bg-neutral-400 dark:bg-neutral-600',
-  General: 'bg-neutral-300 dark:bg-neutral-700'
-};
-
 // ============================================================================
 // HELPERS SUPABASE (Local-First + Nube)
 // ============================================================================
@@ -205,32 +177,89 @@ async function syncLogToSupabase(habitId: string, dateKey: string, completed: bo
   }
 }
 
-function CircularProgressRing({ pct, size = 104, strokeWidth = 6 }: { pct: number; size?: number; strokeWidth?: number }) {
+function CircularProgressRing({ pct, size = 64, strokeWidth = 7 }: { pct: number; size?: number; strokeWidth?: number }) {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (pct / 100) * circumference;
 
   return (
-    <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="rotate-[-90deg]" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={radius} stroke="currentColor" strokeWidth={strokeWidth} fill="transparent" className="text-black/[0.10] dark:text-white/[0.20]" />
+    <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={radius} strokeWidth={strokeWidth} fill="none" className="stroke-fill-strong" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="currentColor"
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
+          strokeDashoffset={circumference - (pct / 100) * circumference}
           strokeLinecap="round"
-          fill="transparent"
-          className="text-neutral-700 dark:text-neutral-300 transition-all duration-700 ease-out"
+          fill="none"
+          className="stroke-accent transition-[stroke-dashoffset] duration-700 ease-out"
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className={`text-xl font-semibold tracking-tight font-mono tabular-nums ${T1}`}>{pct}%</span>
-        <span className={`text-[10px] font-semibold uppercase tracking-wider ${T3}`}>Tasa</span>
-      </div>
+      <span className="absolute text-footnote font-semibold tabular-nums">{pct}%</span>
+    </div>
+  );
+}
+
+// Sección de lista agrupada: encabezado, tarjeta y nota al pie.
+function Section({ title, footer, children, className = '' }: { title?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={className}>
+      {title && <h2 className="ios-section-header">{title}</h2>}
+      <div className="ios-group">{children}</div>
+      {footer && <p className="ios-section-footer">{footer}</p>}
+    </section>
+  );
+}
+
+// Métricas en columnas, como los resúmenes de Salud/Fitness.
+function Tiles({ items }: { items: { label: string; value: React.ReactNode; note: React.ReactNode; noteClass?: string }[] }) {
+  return (
+    <div className="grid grid-cols-3 divide-x divide-separator">
+      {items.map(({ label, value, note, noteClass = 'text-label-2' }) => (
+        <div key={label} className="flex min-w-0 flex-col gap-0.5 px-4 py-3.5">
+          <span className="truncate text-footnote text-label-2">{label}</span>
+          <span className="text-title-2 tabular-nums">{value}</span>
+          <span className={`truncate text-caption ${noteClass}`}>{note}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Círculo de completado (estilo Recordatorios): 28pt visibles, 44pt táctiles.
+function CheckCircle({ done, label, onClick }: { done: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={done}
+      aria-label={label}
+      className="-m-2 grid size-11 shrink-0 place-items-center rounded-full transition-transform active:scale-90"
+    >
+      <span
+        className={`grid size-7 place-items-center rounded-full transition-colors ${
+          done ? 'bg-accent text-white' : 'border-2 border-label-3'
+        }`}
+      >
+        {done && <Check className="size-4" strokeWidth={3} />}
+      </span>
+    </button>
+  );
+}
+
+function EmptyState({ onCreate }: { onCreate: () => void }) {
+  return (
+    <div className="ios-group flex flex-col items-center gap-1 px-6 py-10 text-center">
+      <span className="ios-icon mb-3 !size-14 !rounded-2xl">
+        <Target className="!size-7" />
+      </span>
+      <p className="text-headline">Sin hábitos todavía</p>
+      <p className="text-subhead text-label-2">Crea tu primer hábito para empezar una racha.</p>
+      <Button variant="filled" icon={<Plus />} onClick={onCreate} className="mt-4">
+        Nuevo hábito
+      </Button>
     </div>
   );
 }
@@ -372,7 +401,6 @@ export default function App() {
   const [showNewHabitSheet, setShowNewHabitSheet] = useState(false);
   const [showSupabaseModal, setShowSupabaseModal] = useState(false);
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
-  const [showGeometryGuide, setShowGeometryGuide] = useState(false);
   const [newHabitTitle, setNewHabitTitle] = useState('');
   const [newHabitCategory, setNewHabitCategory] = useState('Enfoque');
   const [newHabitIcon, setNewHabitIcon] = useState('Target');
@@ -399,7 +427,6 @@ export default function App() {
       setDeleteCandidate(null);
       setShowNewHabitSheet(false);
       setShowSupabaseModal(false);
-      setShowGeometryGuide(false);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -670,10 +697,6 @@ export default function App() {
     syncHabitToSupabase(newHabit, currentUser?.id).then((ok) => {
       if (ok) setSupabaseConnected(true);
     });
-  };
-
-  const handleDeleteHabit = (habit: Habit) => {
-    setDeleteCandidate(habit);
   };
 
   const confirmDeleteHabit = () => {
@@ -967,8 +990,8 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen grid place-items-center">
-        <Loader2 aria-label="Cargando" className={`w-6 h-6 animate-spin ${T2}`} />
+      <div className="grid min-h-[100svh] place-items-center">
+        <Spinner size="lg" aria-label="Cargando" />
       </div>
     );
   }
@@ -979,26 +1002,15 @@ export default function App() {
 
   const periodDays = period === 'week' ? '7 días' : period === 'month' ? '30 días' : '365 días';
   const deltaUp = analytics.week.delta >= 0;
-  const deltaBadge = (
-    <span className={`${STATUS_BADGE} shrink-0 ${deltaUp ? SIGNAL_TEXT.success : SIGNAL_TEXT.danger}`}>
-      {deltaUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-      <span className="font-mono tabular-nums">
-        {deltaUp ? '+' : ''}
-        {analytics.week.delta}%
-      </span>
-      <span>vs sem. previa</span>
-    </span>
-  );
-  const kpi = (label: string, value: React.ReactNode, caption: string, signal?: Signal) => (
-    <div className={`border-t ${HAIR} py-3`}>
-      <span className={`${METRIC_LABEL} flex items-center gap-2`}>
-        {signal && <span className={`size-2 rounded-full ${DOT[signal]}`} />}
-        {label}
-      </span>
-      <p className={`text-2xl font-semibold mt-1 font-mono tabular-nums ${T1}`}>{value}</p>
-      <span className={`text-xs ${T3}`}>{caption}</span>
-    </div>
-  );
+  const deltaText = `${deltaUp ? '+' : ''}${analytics.week.delta}% vs. anterior`;
+  const isToday = selectedDateKey === todayKey;
+  const todayLabel = last7Days[6].fullLabel;
+  const eyebrow = {
+    hoy: isToday ? todayLabel : selectedDayInfo.fullLabel,
+    habitos: `${habits.length} ${habits.length === 1 ? 'activo' : 'activos'}`,
+    progreso: `Últimos ${periodDays}`,
+    ajustes: currentUser.email ?? 'Cuenta'
+  }[view];
   const openNewHabit = () => setShowNewHabitSheet(true);
   const handleSignOut = async () => {
     if (supabase) await supabase.auth.signOut();
@@ -1006,279 +1018,122 @@ export default function App() {
     setHabits([]);
     setLogs({});
   };
+  const syncLabel = isSyncing
+    ? 'Sincronizando…'
+    : supabaseConnected
+    ? 'Conectado'
+    : isSupabaseConfigured
+    ? 'Pendiente'
+    : 'No configurado';
+  const habitMeta = (habit: Habit, extra: React.ReactNode) => (
+    <span className="flex items-center gap-1.5 text-footnote text-label-2">
+      <span className="truncate">{habit.category}</span>
+      <span aria-hidden>·</span>
+      <span className="flex shrink-0 items-center gap-0.5">
+        <Flame className="size-3.5 text-orange" aria-hidden />
+        <span className="tabular-nums">{getHabitStreak(habit.id)}</span>
+        <span className="sr-only">días de racha</span>
+      </span>
+      {extra}
+    </span>
+  );
+  const accountRow = (
+    <div className="ios-row" style={{ '--sep-inset': '68px' } as React.CSSProperties}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-fill-strong text-headline uppercase">
+        {currentUser.email?.[0] ?? <UserIcon className="size-5" />}
+      </span>
+      <div className="min-w-0">
+        <p className="truncate">{currentUser.email}</p>
+        <p className="text-footnote text-label-2">Sesión activa</p>
+      </div>
+    </div>
+  );
+  const signOutGroup = (
+    <div className="ios-group">
+      <button type="button" onClick={handleSignOut} className="ios-row justify-center text-red">
+        Cerrar sesión
+      </button>
+    </div>
+  );
 
   return (
-    <div className={`relative min-h-screen pb-32 ${T1}`}>
-      {/* Orbes suaves: dan algo que esmerilar al vidrio en una página con scroll */}
-      <div aria-hidden className="pointer-events-none fixed -top-40 -left-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
-      <div aria-hidden className="pointer-events-none fixed -bottom-40 -right-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
+    <div className="min-h-[100svh] text-label">
+      {isSyncing && <Progress aria-label="Sincronizando con Supabase" className="fixed inset-x-0 top-0 z-[1000] h-1" />}
 
-      {isSyncing && (
-        <Progress
-          aria-label="Sincronizando con Supabase"
-          className="fixed top-0 inset-x-0 z-[1000] h-1"
-        />
-      )}
-
-      <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-4 md:pt-6 space-y-4 md:space-y-6">
-        <header className="flex items-center justify-between gap-4">
-          <h1 className="text-3xl font-semibold tracking-tight">{VIEW_TITLES[view]}</h1>
-          <Button
-            type="button"
-            variant="glass"
-            icon={<UserIcon className="w-4 h-4" />}
-            aria-label="Abrir cuenta"
-            aria-haspopup="dialog"
-            aria-expanded={accountSheetOpen}
-            onClick={() => setAccountSheetOpen(true)}
-            className="!size-11 !rounded-full"
-          />
+      <main
+        key={view}
+        className="animate-fadeIn mx-auto flex max-w-2xl flex-col gap-8 px-4 sm:px-6"
+        style={{
+          paddingTop: 'max(env(safe-area-inset-top), 12px)',
+          paddingBottom: 'calc(env(safe-area-inset-bottom) + 120px)'
+        }}
+      >
+        <header className="flex items-end justify-between gap-3 px-1 pt-3">
+          <div className="min-w-0">
+            <p className="truncate text-footnote font-semibold uppercase text-label-2">{eyebrow}</p>
+            <h1 className="text-large-title">{VIEW_TITLES[view]}</h1>
+          </div>
+          <div className="flex shrink-0 gap-2 pb-0.5">
+            {(view === 'hoy' || view === 'habitos') && (
+              <Button size="lg" icon={<Plus />} aria-label="Nuevo hábito" onClick={openNewHabit} />
+            )}
+            <Button
+              size="lg"
+              icon={<UserIcon />}
+              aria-label="Abrir cuenta"
+              aria-haspopup="dialog"
+              aria-expanded={accountSheetOpen}
+              onClick={() => setAccountSheetOpen(true)}
+            />
+          </div>
         </header>
 
-        {/* GUÍA — .panel: pad 12 + inset r16 = 28 */}
-        {showGeometryGuide && (
-          <Glass role="region" aria-label="Guía de geometría" className="panel animate-fadeIn">
-            <div className="flex items-center justify-between gap-3 mb-2 pl-2">
-              <span className="text-sm font-semibold flex items-center gap-2 flex-wrap">
-                <Info className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
-                Regla concéntrica
-                <span className={BADGE}>outer = inner + padding</span>
-              </span>
-              <button aria-label="Cerrar guía" onClick={() => setShowGeometryGuide(false)} className={CLOSE_BTN}>
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            {/* .panel-inner text-only: pad 12 */}
-            <p className={`panel-inner ${INSET} p-3 text-xs leading-relaxed ${T3}`}>
-              Superficies neutras de vidrio (pearl frost / smoke glass). El color solo aparece como señal —
-              puntos, iconos, anillos y líneas— siempre acompañado de palabras. Panel 28 → grupo 16 → chip 8;
-              barra 6 + 22 = 28; fila 8 + 20 = 28; contenedor de filas 12 + 28 = 40.
-            </p>
-          </Glass>
-        )}
-
-        {view === 'ajustes' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-            <section role="region" aria-label="Cuenta" className={`flex flex-col gap-3 border-b ${HAIR} pb-6`}>
-              <div className="px-2 pt-1">
-                <h2 className="text-sm font-semibold">Cuenta</h2>
-                <p className={`text-xs mt-1 ${T3}`}>Sesión y perfil activo</p>
-              </div>
-              <div className={`flex items-center gap-3 border-t ${HAIR} pt-3`}>
-                <span className={`size-10 rounded-full grid place-items-center ${T2} bg-neutral-200/70 dark:bg-white/10`}>
-                  <UserIcon className="w-4 h-4" />
-                </span>
-                <div className="min-w-0">
-                  <span className={METRIC_LABEL}>Sesión activa</span>
-                  <p className={`text-sm truncate ${T1}`}>{currentUser.email}</p>
+        {view === 'hoy' && (
+          <>
+            <div className="ios-group">
+              <div className="flex items-center gap-4 p-4">
+                <CircularProgressRing pct={selectedDayInfo.pct} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-title-2 tabular-nums">
+                    {selectedDayInfo.completed} de {selectedDayInfo.total}
+                  </p>
+                  <p className="text-subhead text-label-2">
+                    {isToday ? 'hábitos completados hoy' : 'hábitos completados ese día'}
+                  </p>
                 </div>
-              </div>
-              <Button
-                icon={<LogOut className="w-4 h-4" />}
-                destructive
-                onClick={handleSignOut}
-                className="self-start"
-              >
-                Cerrar sesión
-              </Button>
-            </section>
-
-            <section role="region" aria-label="Apariencia" className={`flex flex-col gap-3 border-b ${HAIR} pb-6`}>
-              <div className="px-2 pt-1">
-                <h2 className="text-sm font-semibold">Apariencia</h2>
-                <p className={`text-xs mt-1 ${T3}`}>Personaliza el aspecto de Habits</p>
-              </div>
-              <div className={`flex items-center justify-between gap-3 border-t ${HAIR} pt-3`}>
-                <span className="flex items-center gap-2 text-sm">
-                  {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                  Modo {theme === 'dark' ? 'oscuro' : 'claro'}
-                </span>
-                <Button
-                  icon={theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                  onClick={toggleTheme}
-                  aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                >
-                  {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-                </Button>
-              </div>
-              <div className={`flex items-center justify-between gap-3 border-t ${HAIR} pt-3`}>
-                <div>
-                  <span className="text-sm font-medium">Guía de geometría</span>
-                  <p className={`text-xs mt-0.5 ${T3}`}>Mostrar la guía visual de las superficies</p>
-                </div>
-                <Switch
-                  checked={showGeometryGuide}
-                  onCheckedChange={setShowGeometryGuide}
-                  aria-label="Mostrar guía de geometría"
-                />
-              </div>
-            </section>
-
-            <section role="region" aria-label="Sincronización" className="flex flex-col gap-3 lg:col-span-2">
-              <div className="px-2 pt-1">
-                <h2 className="text-sm font-semibold">Sincronización</h2>
-                <p className={`text-xs mt-1 ${T3}`}>Estado de conexión y esquema de datos</p>
-              </div>
-              <div className={`flex flex-wrap items-center justify-between gap-3 border-t ${HAIR} pt-3`}>
-                <span className={`flex items-center gap-2 text-sm ${supabaseConnected ? SIGNAL_TEXT.success : SIGNAL_TEXT.warn}`}>
-                  <span className={`size-2 rounded-full ${supabaseConnected ? DOT.success : DOT.idle}`} />
-                  {isSyncing
-                    ? 'Sincronizando…'
-                    : supabaseConnected
-                    ? 'Supabase conectado'
-                    : isSupabaseConfigured
-                    ? 'Esperando sincronización'
-                    : 'Supabase no configurado'}
-                </span>
-                <Button
-                  icon={<Database className="w-4 h-4" />}
-                  onClick={() => setShowSupabaseModal(true)}
-                >
-                  Ver esquema SQL
-                </Button>
-              </div>
-            </section>
-          </div>
-        ) : view === 'habitos' ? (
-          <section role="region" aria-label="Mis hábitos" className="flex flex-col gap-3">
-            <div className={`flex flex-wrap items-center justify-between gap-3 border-b ${HAIR} pb-3`}>
-              <div>
-                <h2 className="text-sm font-semibold">Mis hábitos</h2>
-                <p className={`text-xs mt-1 ${T3}`}>
-                  Administra tu rutina y revisa el avance de los últimos siete días.
-                </p>
-              </div>
-              <Button
-                icon={<Plus className="w-4 h-4" />}
-                variant="filled"
-                tint="var(--lg-fill)"
-                onClick={openNewHabit}
-              >
-                Nuevo hábito
-              </Button>
-            </div>
-
-            {habits.length === 0 ? (
-              <div className="py-8 text-center space-y-3">
-                <Target className={`w-6 h-6 mx-auto ${T2}`} />
-                <p className="text-sm font-medium">Aún no tienes hábitos</p>
-                <Button
-                  icon={<Plus className="w-4 h-4" />}
-                  variant="filled"
-                  tint="var(--lg-fill)"
-                  onClick={openNewHabit}
-                >
-                  Crear mi primer hábito
-                </Button>
-              </div>
-            ) : (
-              <ul className={`flex flex-col divide-y ${HAIR}`}>
-                {habits.map((habit) => {
-                  const IconComponent = ICON_MAP[habit.icon] || Target;
-                  const isDone = Boolean(logs[todayKey]?.[habit.id]);
-                  const weekCompleted = last7Days.reduce(
-                    (total, day) => total + Number(Boolean(logs[day.key]?.[habit.id])),
-                    0
-                  );
-                  return (
-                    <li key={habit.id} className="py-4 flex flex-wrap items-center gap-3">
-                      <span className={`size-10 shrink-0 rounded-full grid place-items-center ${T2} bg-neutral-200/70 dark:bg-white/10`}>
-                        <IconComponent className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-medium truncate">{habit.title}</h3>
-                        <span className="flex items-center gap-1.5 mt-0.5 text-xs">
-                          <span className={`size-1.5 rounded-full ${CATEGORY_DOT[habit.category] || CATEGORY_DOT.General}`} />
-                          <span className={T3}>{habit.category}</span>
-                          <span className={`ml-2 ${T3}`}>
-                            <Flame className="inline w-3.5 h-3.5 text-amber-500 mr-1" />
-                            {getHabitStreak(habit.id)} días de racha
-                          </span>
-                        </span>
-                      </div>
-                      <div className="w-full sm:w-36 flex items-center gap-2 sm:ml-auto">
-                        <Progress
-                          value={weekCompleted}
-                          max={7}
-                          aria-label={`${habit.title}: ${weekCompleted} de 7 días`}
-                          className="flex-1"
-                        />
-                        <span className={`text-xs font-mono tabular-nums ${T3}`}>{weekCompleted}/7</span>
-                      </div>
-                      <Button
-                        icon={<Check className="w-4 h-4" />}
-                        variant={isDone ? 'filled' : 'glass'}
-                        tint="var(--lg-fill)"
-                        onClick={() => toggleHabit(habit.id, todayKey)}
-                        aria-pressed={isDone}
-                        aria-label={isDone ? `Desmarcar ${habit.title} hoy` : `Marcar ${habit.title} como hecho hoy`}
-                        className="!h-10 !w-10 !p-0"
-                      />
-                      <Button
-                        icon={<Trash2 className="w-4 h-4" />}
-                        destructive
-                        onClick={() => handleDeleteHabit(habit)}
-                        aria-label={`Eliminar ${habit.title}`}
-                        className="!h-10 !w-10 !p-0"
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        ) : view === 'hoy' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
-          <section role="region" aria-label="Registro diario" className="lg:col-span-7 flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-3 px-3 pt-2 pb-1">
-              <div className="min-w-0">
-                <span className={SECTION_LABEL}>Registro diario</span>
-                <h2 className="text-sm font-semibold capitalize mt-0.5 truncate">
-                  {selectedDateKey === todayKey ? 'Hoy · ' : ''}
-                  {selectedDayInfo.fullLabel}
-                </h2>
-              </div>
-              <span className={`${STATUS_BADGE} shrink-0 ${T1}`}>
-                <span className={`size-2 rounded-full ${DOT[statusOf(selectedDayInfo.pct)]}`} />
-                <span className="font-mono tabular-nums">
-                  {selectedDayInfo.completed}/{selectedDayInfo.total} · {selectedDayInfo.pct}%
-                </span>
-              </span>
-            </div>
-            <Progress
-              value={selectedDayInfo.pct}
-              max={100}
-              aria-label={`Cumplimiento diario: ${selectedDayInfo.pct}%`}
-              className="mx-3"
-            />
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between h-8 mb-1 px-1">
-                <span className={METRIC_LABEL}>Selecciona un día</span>
-                {selectedDateKey !== todayKey && (
-                  <button onClick={() => setSelectedDateKey(todayKey)} className={`pill ${RING}`}>
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Volver a hoy
-                  </button>
+                {!isToday && (
+                  <Button size="sm" icon={<RotateCcw />} onClick={() => setSelectedDateKey(todayKey)}>
+                    Hoy
+                  </Button>
                 )}
               </div>
-              <div className="grid grid-cols-7 gap-1">
+              <div className="mx-4 h-px scale-y-50 bg-separator" />
+              <div className="grid grid-cols-7 px-2 py-2.5">
                 {last7Days.map((d) => {
                   const isSelected = d.key === selectedDateKey;
                   const stat = getDayCompletion(d.key, 'all');
                   return (
                     <button
                       key={d.key}
+                      type="button"
                       onClick={() => setSelectedDateKey(d.key)}
                       aria-pressed={isSelected}
                       aria-label={`${d.fullLabel}: ${stat.pct}%`}
-                      className={`panel-chip h-16 flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                        isSelected ? `${PRESSED} ${T1}` : `${T2} ${HOVER}`
-                      } ${RING}`}
+                      className="flex flex-col items-center gap-1 rounded-xl py-1"
                     >
-                      <span className={`text-[10px] font-semibold uppercase tracking-wider ${T3}`}>{d.dayNameShort.slice(0, 2)}</span>
-                      <span className="text-sm font-semibold font-mono tabular-nums">{d.dayNumber}</span>
-                      <span className={`size-1.5 rounded-full ${stat.pct > 0 ? DOT[statusOf(stat.pct)] : 'bg-transparent'}`} />
+                      <span className="text-caption-2 font-semibold uppercase text-label-2">{d.dayNameShort.slice(0, 1)}</span>
+                      <span
+                        className={`grid size-9 place-items-center rounded-full text-callout tabular-nums transition-colors ${
+                          isSelected
+                            ? 'bg-accent font-semibold text-white'
+                            : d.key === todayKey
+                            ? 'font-semibold text-accent'
+                            : 'active:bg-fill'
+                        }`}
+                      >
+                        {d.dayNumber}
+                      </span>
+                      <span className={`size-1.5 rounded-full ${DOT[statusOf(stat.pct)]}`} />
                     </button>
                   );
                 })}
@@ -1286,57 +1141,36 @@ export default function App() {
             </div>
 
             {habits.length === 0 ? (
-              <div className="py-8 text-center space-y-3">
-                <Target className={`w-6 h-6 mx-auto ${T2}`} />
-                <div>
-                  <h3 className="text-sm font-medium">Comienza tu sistema de hábitos</h3>
-                  <p className={`text-xs ${T3}`}>Crea tu primer hábito diario para empezar tu racha.</p>
-                </div>
-                <button onClick={openNewHabit} className={SECONDARY_BTN}>
-                  <Plus className="w-4 h-4" />
-                  Crear mi primer hábito
-                </button>
-              </div>
+              <EmptyState onCreate={openNewHabit} />
             ) : (
-              <ul className={`flex flex-col divide-y ${HAIR}`}>
-                {habits.map((habit, habitIndex) => {
-                  const IconComponent = ICON_MAP[habit.icon] || Target;
-                  const isDone = Boolean(logs[selectedDateKey]?.[habit.id]);
-                  const streak = getHabitStreak(habit.id);
-
-                  return (
-                    <li
-                      key={habit.id}
-                      data-habit-id={habit.id}
-                      aria-posinset={habitIndex + 1}
-                      aria-setsize={habits.length}
-                      className={`py-4 transition-opacity ${
-                        draggingHabitId === habit.id ? 'opacity-55' : ''
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className={`size-10 shrink-0 rounded-full grid place-items-center bg-black/[0.05] dark:bg-white/[0.06] ${T2}`}>
-                          <IconComponent className="w-4 h-4" />
-                        </span>
+              <section>
+                <h2 className="ios-section-header">Hábitos</h2>
+                <ul className="ios-group" style={{ '--sep-inset': '56px' } as React.CSSProperties}>
+                  {habits.map((habit, habitIndex) => {
+                    const isDone = Boolean(logs[selectedDateKey]?.[habit.id]);
+                    return (
+                      <li
+                        key={habit.id}
+                        data-habit-id={habit.id}
+                        aria-posinset={habitIndex + 1}
+                        aria-setsize={habits.length}
+                        className={`ios-row transition-opacity ${draggingHabitId === habit.id ? 'opacity-50' : ''}`}
+                      >
+                        <CheckCircle
+                          done={isDone}
+                          label={isDone ? `Desmarcar ${habit.title}` : `Marcar ${habit.title} como hecho`}
+                          onClick={() => toggleHabit(habit.id, selectedDateKey)}
+                        />
                         <div className="min-w-0 flex-1">
-                          <h3 className={`text-sm font-medium truncate ${isDone ? `line-through ${T3}` : T1}`}>{habit.title}</h3>
-                          <div className={`flex items-center gap-3 mt-0.5 text-xs ${T3}`}>
-                            <span className="flex items-center gap-1.5 min-w-0">
-                              <span className={`size-1.5 shrink-0 rounded-full ${CATEGORY_DOT[habit.category] || CATEGORY_DOT.General}`} />
-                              <span className="truncate">{habit.category}</span>
-                            </span>
-                            <span className="flex items-center gap-1 shrink-0">
-                              <Flame className="w-3.5 h-3.5 text-amber-900 dark:text-amber-200" />
-                              <span className="font-mono tabular-nums">{streak}d</span> racha
-                            </span>
-                          </div>
+                          <p className={`truncate transition-colors ${isDone ? 'text-label-2' : ''}`}>{habit.title}</p>
+                          {habitMeta(habit, null)}
                         </div>
                         <button
                           type="button"
                           aria-label={`Reordenar ${habit.title}. Usa las flechas arriba y abajo para moverlo`}
                           aria-keyshortcuts="ArrowUp ArrowDown"
-                          title="Arrastra para reordenar; usa ↑ y ↓ con el teclado"
-                          className={`pill-btn shrink-0 touch-none cursor-grab active:cursor-grabbing ${RING}`}
+                          title="Arrastra para reordenar"
+                          className="-my-2 -mr-3 grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-full text-label-3 active:cursor-grabbing"
                           onPointerDown={(event) => {
                             if (!event.isPrimary) return;
                             draggedHabitId.current = habit.id;
@@ -1361,494 +1195,393 @@ export default function App() {
                             event.preventDefault();
                             const nextIndex = habitIndex + (event.key === 'ArrowUp' ? -1 : 1);
                             if (nextIndex < 0 || nextIndex >= habits.length) return;
-                            const nextHabit = habits[nextIndex];
-                            reorderHabit(
-                              habit.id,
-                              nextHabit.id,
-                              event.key === 'ArrowDown'
-                            );
+                            reorderHabit(habit.id, habits[nextIndex].id, event.key === 'ArrowDown');
                             setReorderAnnouncement(`${habit.title} movido a la posición ${nextIndex + 1} de ${habits.length}.`);
                           }}
                         >
-                          <GripVertical className="w-4 h-4" aria-hidden="true" />
+                          <GripVertical className="size-5" aria-hidden />
                         </button>
-                        <button
-                          onClick={() => toggleHabit(habit.id, selectedDateKey)}
-                          aria-pressed={isDone}
-                          aria-label={isDone ? `Desmarcar ${habit.title}` : `Marcar ${habit.title} como hecho`}
-                          title={isDone ? 'Hecho' : 'Marcar'}
-                          className={`size-10 shrink-0 rounded-full grid place-items-center transition-all duration-150 active:scale-[0.94] ${RING} ${
-                            isDone
-                              ? 'bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-black/85 dark:hover:bg-white/90'
-                              : `border border-black/[0.10] dark:border-white/[0.18] ${T3} hover:text-neutral-900 dark:hover:text-white ${HOVER}`
-                          }`}
-                        >
-                          <Check className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteHabit(habit)}
-                          aria-label={`Eliminar ${habit.title}`}
-                          title="Eliminar hábito"
-                          className="pill-btn pill-btn--danger !size-10 shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <span className="sr-only" aria-live="polite">{reorderAnnouncement}</span>
+                <div className="ios-group mt-3">
+                  <button type="button" onClick={markAllForSelectedDate} className="ios-row text-accent">
+                    <CheckCheck className="size-5" aria-hidden />
+                    {selectedDayInfo.pct === 100 ? 'Desmarcar todos' : 'Marcar todos como hechos'}
+                  </button>
+                </div>
+              </section>
+            )}
 
-                      <div className={`mt-3 pt-3 px-1 sm:px-2 border-t ${HAIR} flex items-center justify-between gap-2`}>
-                        <span className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${T3}`}>Últimos 7 días</span>
-                        <div className="flex items-center gap-1">
-                          {last7Days.map((d) => {
-                            const doneOnDay = Boolean(logs[d.key]?.[habit.id]);
-                            return (
-                              <button
-                                key={d.key}
-                                onClick={() => toggleHabit(habit.id, d.key)}
-                                aria-pressed={doneOnDay}
-                                aria-label={`${habit.title}, ${d.fullLabel}: ${doneOnDay ? 'hecho' : 'pendiente'}`}
-                                className={`size-6 rounded-full text-[10px] font-semibold transition-colors ${RING} ${
-                                  doneOnDay ? 'bg-neutral-900 text-white dark:bg-white dark:text-black/85' : `${INSET} ${T3} ${HOVER}`
-                                } ${d.key === selectedDateKey ? 'ring-1 ring-sky-700 dark:ring-sky-200' : ''}`}
-                              >
-                                {d.dayNameShort.slice(0, 1).toUpperCase()}
-                              </button>
-                            );
-                          })}
-                        </div>
+            <Section title="Resumen" footer="La racha cuenta los días con al menos el 80 % de los hábitos completados.">
+              <Tiles
+                items={[
+                  {
+                    label: 'Semana',
+                    value: `${analytics.week.overallPct}%`,
+                    note: deltaText,
+                    noteClass: deltaUp ? 'text-green' : 'text-red'
+                  },
+                  {
+                    label: 'Racha',
+                    value: `${analytics.year.currentGlobalStreak} d`,
+                    note: `Récord ${analytics.year.bestGlobalStreak} d`
+                  },
+                  { label: 'Días al 100%', value: analytics.week.perfectDays, note: 'de 7' }
+                ]}
+              />
+            </Section>
+          </>
+        )}
+
+        {view === 'habitos' &&
+          (habits.length === 0 ? (
+            <EmptyState onCreate={openNewHabit} />
+          ) : (
+            <Section title="Mis hábitos" footer="Toca el círculo para marcar el día de hoy. Reordena desde Hoy.">
+              <ul style={{ '--sep-inset': '56px' } as React.CSSProperties}>
+                {habits.map((habit) => {
+                  const isDone = Boolean(logs[todayKey]?.[habit.id]);
+                  const weekCompleted = last7Days.reduce(
+                    (total, day) => total + Number(Boolean(logs[day.key]?.[habit.id])),
+                    0
+                  );
+                  return (
+                    <li key={habit.id} className="ios-row">
+                      <CheckCircle
+                        done={isDone}
+                        label={isDone ? `Desmarcar ${habit.title} hoy` : `Marcar ${habit.title} como hecho hoy`}
+                        onClick={() => toggleHabit(habit.id, todayKey)}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate">{habit.title}</p>
+                        {habitMeta(
+                          habit,
+                          <>
+                            <span aria-hidden>·</span>
+                            <span className="shrink-0 tabular-nums">{weekCompleted}/7 sem.</span>
+                          </>
+                        )}
                       </div>
+                      <Button
+                        size="sm"
+                        icon={<Trash2 />}
+                        tint="var(--ios-red)"
+                        onClick={() => setDeleteCandidate(habit)}
+                        aria-label={`Eliminar ${habit.title}`}
+                      />
                     </li>
                   );
                 })}
               </ul>
+            </Section>
+          ))}
+
+        {view === 'progreso' && (
+          <>
+            <SegmentedControl
+              aria-label="Periodo"
+              value={period}
+              items={[
+                { value: 'week', label: '7 días' },
+                { value: 'month', label: '30 días' },
+                { value: 'year', label: '365 días' }
+              ]}
+              onValueChange={(value) => {
+                if (value === 'week' || value === 'month' || value === 'year') setPeriod(value);
+              }}
+              className="-mt-2 self-center"
+            />
+
+            {habits.length > 1 && (
+              <div className="no-scrollbar -mx-4 -my-3 flex gap-2 overflow-x-auto px-4 py-3 sm:-mx-6 sm:px-6">
+                {[{ id: 'all', title: 'Todos' }, ...habits].map((h) => (
+                  <Button
+                    key={h.id}
+                    size="sm"
+                    variant={analyticsHabitFilter === h.id ? 'filled' : 'glass'}
+                    aria-pressed={analyticsHabitFilter === h.id}
+                    onClick={() => setAnalyticsHabitFilter(h.id)}
+                    className="shrink-0"
+                  >
+                    {h.title}
+                  </Button>
+                ))}
+              </div>
             )}
-            <span className="sr-only" aria-live="polite">{reorderAnnouncement}</span>
 
-            <div className="grid grid-cols-2 gap-2">
-              <button onClick={markAllForSelectedDate} disabled={habits.length === 0} className={SECONDARY_BTN}>
-                <CheckCheck className="w-4 h-4" />
-                {selectedDayInfo.pct === 100 ? 'Desmarcar' : 'Marcar todos'}
-              </button>
-              <button onClick={openNewHabit} className={SECONDARY_BTN}>
-                <Plus className="w-4 h-4" />
-                Añadir
-              </button>
-            </div>
-          </section>
-
-            {/* Resumen semanal integrado en la página */}
-            <div className="lg:col-span-5 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-4 md:gap-6">
-          <section role="region" aria-label="Ritmo semanal" className="flex flex-col gap-3 py-2">
-            <div className="flex items-start justify-between gap-2 px-2 pt-1">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
-                Ritmo semanal
-              </h2>
-              {deltaBadge}
-            </div>
-            <div className="px-2">
-              <div className="flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-tight font-mono tabular-nums">{analytics.week.totalCompleted}</span>
-                <span className={`text-sm ${T3}`}>
-                  / <span className="font-mono tabular-nums">{analytics.week.totalPossible}</span> completados
+            <Section title="Análisis">
+              <div className="ios-row flex-col !items-start !gap-1">
+                <span className="flex w-full items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2 text-headline">
+                    <Sparkles className="size-4 shrink-0 text-accent" aria-hidden />
+                    <span className="truncate">{activeFeedback.headline}</span>
+                  </span>
+                  <span className="shrink-0 text-headline tabular-nums text-accent">{analytics[period].overallPct}%</span>
                 </span>
+                <p className="text-subhead text-label-2">{activeFeedback.summary}</p>
               </div>
-              <p className={`text-xs mt-1 ${T3}`}>
-                <span className="font-mono tabular-nums">{analytics.week.perfectDays}</span> de 7 días al 100%
-              </p>
-            </div>
-            <div className={`mt-auto flex items-center justify-between border-t ${HAIR} pt-3 text-xs`}>
-              <span className={T3}>Estado del ciclo</span>
-              <span className={`flex items-center gap-2 font-semibold ${analytics.week.overallPct >= 70 ? SIGNAL_TEXT.success : SIGNAL_TEXT.warn}`}>
-                <span className={`size-2 rounded-full ${analytics.week.overallPct >= 70 ? DOT.success : DOT.warn}`} />
-                {analytics.week.overallPct >= 70 ? 'Inercia óptima' : 'En consolidación'}
-              </span>
-            </div>
-          </section>
-
-          <section role="region" aria-label="Índice de consistencia" className="flex items-center justify-between gap-3 py-2">
-            <div className="space-y-2 px-2">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
-                Consistencia
-              </h2>
-              <div>
-                <p className="text-lg font-semibold">
-                  {analytics[period].overallPct >= 80
-                    ? 'Nivel óptimo'
-                    : analytics[period].overallPct >= 50
-                    ? 'Progreso sólido'
-                    : 'Construyendo inercia'}
-                </p>
-                <p className={`text-xs ${T3}`}>Promedio en {periodDays}</p>
-              </div>
-              <span className={BADGE}>
-                <Zap className="w-3 h-3" />
-                {habits.length} hábitos activos
-              </span>
-            </div>
-            <CircularProgressRing pct={analytics[period].overallPct} size={100} />
-          </section>
-
-          <section role="region" aria-label="Racha" className="flex flex-col gap-3 py-2">
-            <div className="flex items-center justify-between gap-2 px-2 pt-1">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Flame className="w-4 h-4 text-amber-900 dark:text-amber-200" />
-                Energía y racha
-              </h2>
-            </div>
-            <div className="px-2">
-              <div className="flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-tight font-mono tabular-nums">{analytics.year.currentGlobalStreak}</span>
-                <span className={`text-sm ${T3}`}>días seguidos (≥80%)</span>
-              </div>
-              <p className={`text-xs mt-1 ${T3}`}>
-                Récord anual: <span className={`font-mono tabular-nums font-semibold ${T1}`}>{analytics.year.bestGlobalStreak} días</span>
-              </p>
-            </div>
-            <div className={`mt-auto flex items-center justify-between border-t ${HAIR} pt-3 text-xs`}>
-              <span className={T3}>Cadena de disciplina</span>
-              <span className={`flex items-center gap-2 font-semibold ${analytics.year.currentGlobalStreak > 0 ? SIGNAL_TEXT.warn : T2}`}>
-                <span className={`size-2 rounded-full ${analytics.year.currentGlobalStreak > 0 ? DOT.warn : DOT.idle}`} />
-                {analytics.year.currentGlobalStreak > 0 ? 'Cadena activa' : 'Lista para iniciar'}
-              </span>
-            </div>
-          </section>
-            </div>
-          </div>
-        ) : (
-          <section role="region" aria-label="Rendimiento y evolución" className="flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2 pt-1">
-              <div>
-                <h2 className="text-sm font-semibold flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
-                  Rendimiento y evolución
-                </h2>
-                <p className={`text-[11px] mt-0.5 ${T3}`}>Diagnóstico de constancia</p>
-              </div>
-              {/* pad 6 + 32px pill r16 = 22 */}
-              <SegmentedControl
-                aria-label="Periodo"
-                value={period}
-                items={[
-                  { value: 'week', label: '7D' },
-                  { value: 'month', label: '30D' },
-                  { value: 'year', label: '365D' }
-                ]}
-                onValueChange={(value) => {
-                  if (value === 'week' || value === 'month' || value === 'year') setPeriod(value);
-                }}
-                className="self-start sm:self-auto"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-              <div className="lg:col-span-4 flex flex-col gap-3">
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar lg:flex-wrap lg:overflow-visible px-1">
-              <button onClick={() => setAnalyticsHabitFilter('all')} aria-pressed={analyticsHabitFilter === 'all'} className={`pill shrink-0 ${RING}`}>
-                Todos <span className="font-mono tabular-nums">({habits.length})</span>
-              </button>
-              {habits.map((h) => (
-                <button key={h.id} onClick={() => setAnalyticsHabitFilter(h.id)} aria-pressed={analyticsHabitFilter === h.id} className={`pill shrink-0 ${RING}`}>
-                  <span className={`size-1.5 rounded-full ${CATEGORY_DOT[h.category] || CATEGORY_DOT.General}`} />
-                  {h.title}
-                </button>
-              ))}
-            </div>
-
-            <section className={`border-y ${HAIR} py-4 space-y-3`}>
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-2 pt-1">
-                <div className="min-w-0">
-                  <span className={`${SECTION_LABEL} flex items-center gap-1.5`}>
-                    <Sparkles className="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300" />
-                    Feedback · últimos {periodDays}
-                  </span>
-                  <h3 className="text-sm font-semibold mt-1">{activeFeedback.headline}</h3>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {period === 'week' && deltaBadge}
-                  <span className={`${STATUS_BADGE} ${T1}`}>
-                    <span className="font-mono tabular-nums">{analytics[period].overallPct}%</span> global
-                  </span>
-                </div>
-              </div>
-              <p className={`px-2 pb-1 text-xs leading-relaxed ${T3}`}>{activeFeedback.summary}</p>
-
-              {activeFeedback.best && activeFeedback.weakest && habits.length > 1 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-                  {[
-                    { label: 'Hábito más fuerte', Icon: Award, h: activeFeedback.best, s: 'success' as const },
-                    { label: 'Requiere atención', Icon: AlertCircle, h: activeFeedback.weakest, s: 'warn' as const }
-                  ].map(({ label, Icon, h, s }) => (
-                    <div key={label} className={`border-t ${HAIR} px-2 py-3 flex items-center justify-between gap-2`}>
-                      <div className="min-w-0">
-                        <span className={`text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1 ${SIGNAL_TEXT[s]}`}>
-                          <Icon className="w-3.5 h-3.5" /> {label}
-                        </span>
-                        <p className="text-xs font-medium truncate mt-0.5">{h.title}</p>
-                      </div>
-                      <span className="flex items-center gap-1.5 font-mono tabular-nums text-sm shrink-0">
-                        <span className={`size-2 rounded-full ${DOT[s]}`} />
-                        {h.pct}%
-                      </span>
+              {activeFeedback.best && activeFeedback.weakest && habits.length > 1 && analyticsHabitFilter === 'all' &&
+                [
+                  { label: 'Más fuerte', Icon: Award, h: activeFeedback.best, color: 'text-green' },
+                  { label: 'Requiere atención', Icon: AlertCircle, h: activeFeedback.weakest, color: 'text-orange' }
+                ].map(({ label, Icon, h, color }) => (
+                  <div key={label} className="ios-row" style={{ '--sep-inset': '58px' } as React.CSSProperties}>
+                    <span className={`ios-icon ${color}`}>
+                      <Icon aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate">{h.title}</p>
+                      <p className="text-footnote text-label-2">{label}</p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </section>
+                    <span className="tabular-nums text-label-2">{h.pct}%</span>
+                  </div>
+                ))}
+            </Section>
 
-              </div>
-              <div className="lg:col-span-8 flex flex-col gap-3">
-            {/* VISTA SEMANA */}
             {period === 'week' && (
               <>
-                <section className={`border-t ${HAIR} pt-4 space-y-3`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-                    <div>
-                      <h4 className="text-sm font-semibold">Evolución diaria</h4>
-                      <p className={`text-xs ${T3}`}>Toca un punto para inspeccionar o editar ese día</p>
-                    </div>
-                    <span className={BADGE}>
-                      <span className="font-mono tabular-nums">{analytics.week.perfectDays}</span> de 7 al 100%
-                    </span>
-                  </div>
-
-                  <div className="relative w-full h-44 sm:h-52 pt-2">
-                    <svg className="w-full h-full overflow-visible" viewBox="0 0 700 180" preserveAspectRatio="none" role="img" aria-label="Cumplimiento diario de los últimos 7 días">
+                <Section title="Evolución diaria" footer="Toca un día para verlo en Hoy.">
+                  <div className="px-3 pb-2 pt-4">
+                    <svg
+                      className="h-44 w-full overflow-visible sm:h-52"
+                      viewBox="0 0 700 180"
+                      preserveAspectRatio="none"
+                      role="img"
+                      aria-label="Cumplimiento diario de los últimos 7 días"
+                    >
                       {[35, 90, 145].map((y) => (
-                        <line key={y} x1="30" y1={y} x2="670" y2={y} stroke="currentColor" strokeDasharray="4 4" strokeWidth="1" className="text-black/[0.10] dark:text-white/[0.14]" />
+                        <line key={y} x1="0" y1={y} x2="700" y2={y} strokeWidth="1" className="stroke-separator" />
                       ))}
-                      {[
-                        ['100%', 38],
-                        ['50%', 93],
-                        ['0%', 148]
-                      ].map(([t, y]) => (
-                        <text key={t} x="24" y={y} textAnchor="end" fontSize="9" fontWeight="600" fill="currentColor" className={`${T3} font-mono`}>
-                          {t}
-                        </text>
-                      ))}
-
-                      {weekSpline.points.map((p: any) => (
-                        <line
-                          key={`vline-${p.key}`}
-                          x1={p.x}
-                          y1="35"
-                          x2={p.x}
-                          y2="145"
-                          stroke="currentColor"
-                          strokeDasharray="2 3"
-                          strokeWidth="1"
-                          className={p.key === selectedDateKey ? 'text-neutral-700/50 dark:text-neutral-300/50' : 'text-black/[0.05] dark:text-white/[0.08]'}
-                        />
-                      ))}
-
                       {weekSpline.pathD && (
-                        <path d={weekSpline.pathD} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-neutral-700 dark:text-neutral-300" />
+                        <path
+                          d={weekSpline.pathD}
+                          fill="none"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          vectorEffect="non-scaling-stroke"
+                          className="stroke-accent"
+                        />
                       )}
-
                       {weekSpline.points.map((p: any) => {
                         const isSelected = p.key === selectedDateKey;
                         return (
-                          <g key={p.key} onClick={() => setSelectedDateKey(p.key)} className="cursor-pointer group select-none">
+                          <g key={p.key} onClick={() => setSelectedDateKey(p.key)} className="cursor-pointer">
                             <circle cx={p.x} cy={p.y} r="22" fill="transparent" />
                             <circle
                               cx={p.x}
                               cy={p.y}
-                              r={isSelected ? 6 : 4.5}
-                              strokeWidth="2"
-                              className={`stroke-sky-700 dark:stroke-sky-300 ${isSelected ? 'fill-sky-700 dark:fill-sky-300' : 'fill-[#c8c8cd] dark:fill-[#1e1e20]'}`}
+                              r={isSelected ? 7 : 5}
+                              strokeWidth="3"
+                              className={`stroke-accent ${isSelected ? 'fill-accent' : 'fill-card'}`}
                             />
-                            <g transform={`translate(${p.x}, ${p.y <= 55 ? p.y + 24 : p.y - 18})`}>
-                              <rect x="-20" y="-10" width="40" height="20" rx="10" className={isSelected ? 'fill-neutral-900 dark:fill-white' : 'fill-black/[0.06] dark:fill-white/[0.10]'} />
-                              <text
-                                x="0"
-                                y="1"
-                                textAnchor="middle"
-                                dominantBaseline="middle"
-                                fontSize="10"
-                                fontWeight="600"
-                                fontFamily="ui-monospace, monospace"
-                                className={isSelected ? 'fill-white dark:fill-black/85' : 'fill-neutral-900 dark:fill-white'}
-                              >
-                                {p.pct}%
-                              </text>
-                            </g>
                           </g>
                         );
                       })}
                     </svg>
                   </div>
-
-                  <div className="grid grid-cols-7 gap-1">
-                    {analytics.week.dailySeries.map((day) => (
-                      <button
-                        key={day.key}
-                        onClick={() => setSelectedDateKey(day.key)}
-                        aria-pressed={day.key === selectedDateKey}
-                        title={day.fullLabel}
-                        className={`pill !px-0 w-full font-mono ${RING}`}
-                      >
-                        {day.dayNameShort.slice(0, 2).toUpperCase()} {day.dayNumber}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
-                <section className={`border-t ${HAIR} pt-4 space-y-3`}>
-                  <div className="flex items-center justify-between gap-2 px-1">
-                    <h4 className="text-sm font-semibold">Cumplimiento por hábito</h4>
-                    <span className={`text-xs ${T3}`}>Últimos 7 días</span>
-                  </div>
-                  <div className="space-y-3 px-1">
-                    {analytics.week.habitBreakdown.map((h) => {
-                      const s = h.pct >= 70 ? 'success' : 'warn';
-                      return (
-                        <div key={h.id} className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="flex items-center gap-2 min-w-0">
-                              <span className={`size-1.5 shrink-0 rounded-full ${CATEGORY_DOT[h.category] || CATEGORY_DOT.General}`} />
-                              <span className={`font-medium truncate ${T1}`}>{h.title}</span>
-                            </span>
-                            <span className={`font-mono tabular-nums shrink-0 ${T3}`}>
-                              {h.doneCount}/7 · <span className={`font-semibold ${SIGNAL_TEXT[s]}`}>{h.pct}%</span>
-                            </span>
-                          </div>
-                          <div className="w-full h-1.5 rounded-full bg-black/[0.10] dark:bg-white/[0.20] overflow-hidden">
-                            <div style={{ width: `${Math.max(h.pct, 2)}%` }} className="h-full rounded-full bg-neutral-900 dark:bg-white transition-all duration-500" />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              </>
-            )}
-
-            {/* VISTA MES */}
-            {period === 'month' && (
-              <>
-                <section className={`border-t ${HAIR} pt-4 space-y-2`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-2 pt-1">
-                    <div>
-                      <h4 className="text-sm font-semibold">Matriz mensual</h4>
-                      <p className={`text-xs ${T3}`}>Selecciona una casilla para editar esa fecha</p>
-                    </div>
-                    <div className={`flex items-center gap-1.5 text-[11px] font-mono ${T3}`} aria-hidden>
-                      <span>0%</span>
-                      {[0, 30, 60, 100].map((p) => (
-                        <span key={p} className={`size-3 rounded-[3px] ${heat(p)}`} />
-                      ))}
-                      <span>100%</span>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-6 sm:grid-cols-10 gap-1">
-                    {analytics.month.dailySeries.map((day) => {
+                  <div className="grid grid-cols-7 px-2 pb-3">
+                    {analytics.week.dailySeries.map((day) => {
                       const isSelected = day.key === selectedDateKey;
                       return (
                         <button
                           key={day.key}
+                          type="button"
                           onClick={() => setSelectedDateKey(day.key)}
                           aria-pressed={isSelected}
-                          title={`${day.fullLabel}: ${day.completed}/${day.total} (${day.pct}%)`}
-                          className={`panel-chip py-2 flex flex-col items-center justify-center transition-all ${heat(day.pct)} ${
-                            isSelected ? 'ring-2 ring-sky-700 dark:ring-sky-200' : 'hover:opacity-80'
-                          } ${RING}`}
+                          aria-label={`${day.fullLabel}: ${day.pct}%`}
+                          className="flex flex-col items-center rounded-xl py-1"
                         >
-                          <span className="text-[10px] uppercase font-semibold">{day.monthShort}</span>
-                          <span className="text-xs font-semibold font-mono tabular-nums">{day.dayNumber}</span>
-                          <span className="text-[10px] font-mono tabular-nums">{day.pct}%</span>
+                          <span className={`text-footnote tabular-nums ${isSelected ? 'font-semibold text-accent' : ''}`}>{day.pct}%</span>
+                          <span className="text-caption-2 uppercase text-label-2">{day.dayNameShort.slice(0, 2)}</span>
                         </button>
                       );
                     })}
                   </div>
-                </section>
+                </Section>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {kpi('Check-ins', <>{analytics.month.totalCompleted}<span className={`text-xs ${T3}`}>/{analytics.month.totalPossible}</span></>, 'en 30 días')}
-                  {kpi('Días perfectos', analytics.month.perfectDays, 'al 100%', 'success')}
-                  {kpi('Promedio', `${analytics.month.overallPct}%`, 'mensual', statusOf(analytics.month.overallPct))}
+                <Section title="Por hábito">
+                  {analytics.week.habitBreakdown.map((h) => (
+                    <div key={h.id} className="ios-row flex-col !items-stretch !gap-2">
+                      <span className="flex items-center justify-between gap-3">
+                        <span className="truncate">{h.title}</span>
+                        <span className="shrink-0 tabular-nums text-label-2">
+                          {h.doneCount}/7 · {h.pct}%
+                        </span>
+                      </span>
+                      <Progress value={h.pct} max={100} aria-label={`${h.title}: ${h.pct}%`} style={{ maxWidth: 'none' }} />
+                    </div>
+                  ))}
+                </Section>
+              </>
+            )}
+
+            {period === 'month' && (
+              <>
+                <Section
+                  title="Últimos 30 días"
+                  footer={
+                    <span className="flex items-center gap-1.5" aria-hidden>
+                      Menos
+                      {[0, 30, 60, 100].map((p) => (
+                        <span key={p} className={`size-3 rounded-[4px] ${heat(p)}`} />
+                      ))}
+                      Más
+                    </span>
+                  }
+                >
+                  <div className="grid grid-cols-6 gap-1.5 p-3 sm:grid-cols-10">
+                    {analytics.month.dailySeries.map((day, i) => {
+                      const isSelected = day.key === selectedDateKey;
+                      return (
+                        <button
+                          key={day.key}
+                          type="button"
+                          onClick={() => setSelectedDateKey(day.key)}
+                          aria-pressed={isSelected}
+                          aria-label={`${day.fullLabel}: ${day.completed}/${day.total} (${day.pct}%)`}
+                          className={`flex aspect-square flex-col items-center justify-center rounded-xl transition-opacity active:opacity-70 ${heat(day.pct)} ${
+                            isSelected ? 'ring-2 ring-label ring-offset-2 ring-offset-card' : ''
+                          }`}
+                        >
+                          <span className="text-subhead font-semibold tabular-nums">{day.dayNumber}</span>
+                          {(i === 0 || day.dayNumber === 1) && <span className="text-caption-2 uppercase opacity-70">{day.monthShort}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Section>
+
+                <div className="ios-group">
+                  <Tiles
+                    items={[
+                      { label: 'Check-ins', value: analytics.month.totalCompleted, note: `de ${analytics.month.totalPossible}` },
+                      { label: 'Días al 100%', value: analytics.month.perfectDays, note: 'de 30' },
+                      { label: 'Promedio', value: `${analytics.month.overallPct}%`, note: 'mensual' }
+                    ]}
+                  />
                 </div>
               </>
             )}
 
-            {/* VISTA AÑO */}
             {period === 'year' && (
               <>
-                <section className={`border-t ${HAIR} pt-4 space-y-3`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-                    <div>
-                      <h4 className="text-sm font-semibold">Mapa anual de consistencia</h4>
-                      <p className={`text-xs ${T3}`}>Pasa el cursor sobre cualquier día</p>
-                    </div>
-                    <span className={`${STATUS_BADGE} ${T1}`}>
-                      {hoveredDayInfo ? (
-                        <>
-                          <span className={`size-2 rounded-full ${DOT[statusOf(hoveredDayInfo.pct)]}`} />
-                          <span className="capitalize">{hoveredDayInfo.fullLabel}</span>
-                          <span className="font-mono tabular-nums">{hoveredDayInfo.pct}%</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="font-mono tabular-nums">{analytics.year.totalCompleted}</span> cumplidos este año
-                        </>
-                      )}
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto pb-1">
-                    <div className="grid grid-rows-7 grid-flow-col gap-1 min-w-[640px]">
+                <Section
+                  title="Mapa anual"
+                  footer={
+                    hoveredDayInfo ? (
+                      <span className="first-letter:uppercase">
+                        {hoveredDayInfo.fullLabel}: <span className="tabular-nums">{hoveredDayInfo.pct}%</span>
+                      </span>
+                    ) : (
+                      'Pasa el cursor o toca un día para ver su detalle.'
+                    )
+                  }
+                >
+                  {/* rtl: el scroll arranca en los días más recientes */}
+                  <div dir="rtl" className="no-scrollbar overflow-x-auto p-3">
+                    <div dir="ltr" className="grid min-w-[640px] grid-flow-col grid-rows-7 gap-[3px]">
                       {analytics.year.dailySeries.map((day) => (
                         <button
                           key={day.key}
-                          onClick={() => setSelectedDateKey(day.key)}
+                          type="button"
+                          onClick={() => {
+                            setSelectedDateKey(day.key);
+                            setHoveredDayInfo(day);
+                          }}
                           onMouseEnter={() => setHoveredDayInfo(day)}
                           onMouseLeave={() => setHoveredDayInfo(null)}
                           aria-label={`${day.fullLabel}: ${day.pct}%`}
-                          className={`size-3 rounded-[3px] ${heat(day.pct)} ${
-                            day.key === selectedDateKey ? 'ring-2 ring-sky-700 dark:ring-sky-200' : ''
-                          } ${RING}`}
+                          className={`aspect-square rounded-[3px] ${heat(day.pct)} ${
+                            day.key === selectedDateKey ? 'ring-2 ring-label' : ''
+                          }`}
                         />
                       ))}
                     </div>
                   </div>
-                </section>
+                </Section>
 
-                <section className={`border-t ${HAIR} pt-4 space-y-3`}>
-                  <div className="flex items-center justify-between gap-2 px-1">
-                    <h4 className="text-sm font-semibold">Mes a mes</h4>
-                    <span className={`text-xs ${T3}`}>Últimos 12 meses</span>
-                  </div>
-                  <div className="grid grid-cols-12 gap-1.5 items-end h-36">
+                <Section title="Mes a mes">
+                  <div className="grid h-44 grid-cols-12 items-end gap-1.5 px-4 pb-3 pt-4">
                     {analytics.year.monthlyBars.map((m) => (
-                      <div key={m.key} className="h-full flex flex-col items-center justify-end gap-1.5">
-                        <span className={`text-[10px] font-mono tabular-nums ${T3}`}>{m.pct}%</span>
-                        <div className="w-full max-w-3 h-24 rounded-full bg-black/[0.10] dark:bg-white/[0.20] flex items-end overflow-hidden">
-                          <div style={{ height: `${Math.max(m.pct, 4)}%` }} className="w-full rounded-full bg-neutral-900 dark:bg-white transition-all duration-500" />
+                      <div key={m.key} className="flex h-full flex-col items-center justify-end gap-1.5">
+                        <span className="text-caption-2 tabular-nums text-label-2">{m.pct}</span>
+                        <div className="flex h-24 w-full max-w-4 items-end overflow-hidden rounded-full bg-fill">
+                          <div style={{ height: `${Math.max(m.pct, 4)}%` }} className="w-full rounded-full bg-accent transition-[height] duration-500" />
                         </div>
-                        <span className={`text-[10px] font-semibold uppercase ${T3}`}>{m.label}</span>
+                        <span className="text-caption-2 uppercase text-label-2">{m.label.slice(0, 3)}</span>
                       </div>
                     ))}
                   </div>
-                </section>
+                </Section>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {kpi('Total anual', analytics.year.totalCompleted, 'hábitos cumplidos')}
-                  {kpi('Mejor racha', `${analytics.year.bestGlobalStreak}d`, 'días ≥80% seguidos', 'warn')}
-                  {kpi('Días perfectos', analytics.year.perfectDays, 'de los últimos 365', 'success')}
+                <div className="ios-group">
+                  <Tiles
+                    items={[
+                      { label: 'Total', value: analytics.year.totalCompleted, note: 'cumplidos' },
+                      { label: 'Mejor racha', value: `${analytics.year.bestGlobalStreak} d`, note: '≥ 80 %' },
+                      { label: 'Días al 100%', value: analytics.year.perfectDays, note: 'de 365' }
+                    ]}
+                  />
                 </div>
               </>
             )}
-              </div>
-            </div>
-          </section>
+          </>
         )}
-      </div>
+
+        {view === 'ajustes' && (
+          <>
+            <Section title="Cuenta">{accountRow}</Section>
+
+            <Section title="Apariencia">
+              <div className="ios-row">
+                <span className="ios-icon">
+                  <Moon aria-hidden />
+                </span>
+                <span className="flex-1">Modo oscuro</span>
+                <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} aria-label="Modo oscuro" />
+              </div>
+            </Section>
+
+            <Section title="Datos" footer="Tus hábitos se guardan en este dispositivo y se sincronizan con Supabase.">
+              <div className="ios-row" style={{ '--sep-inset': '58px' } as React.CSSProperties}>
+                <span className="ios-icon">
+                  <Cloud aria-hidden />
+                </span>
+                <span className="flex-1">Sincronización</span>
+                <span className="flex items-center gap-2 text-label-2">
+                  <span className={`size-2 rounded-full ${supabaseConnected ? 'bg-green' : 'bg-orange'}`} />
+                  {syncLabel}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSupabaseModal(true)}
+                className="ios-row"
+                style={{ '--sep-inset': '58px' } as React.CSSProperties}
+              >
+                <span className="ios-icon">
+                  <Database aria-hidden />
+                </span>
+                <span className="flex-1">Esquema SQL</span>
+                <ChevronRight className="size-5 text-label-3" aria-hidden />
+              </button>
+            </Section>
+
+            {signOutGroup}
+          </>
+        )}
+      </main>
 
       <nav
         aria-label="Navegación principal"
         className="fixed left-1/2 z-[900] -translate-x-1/2"
-        style={{ bottom: '22px' }}
+        style={{ bottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}
       >
         <TabBar
-          className="habit-dock"
           aria-label="Secciones"
           value={view}
           items={[
@@ -1865,102 +1598,73 @@ export default function App() {
         />
       </nav>
 
-      <Sheet
-        open={accountSheetOpen}
-        onOpenChange={setAccountSheetOpen}
-        title="Cuenta"
-        closeButton
-        fullWidth
-      >
-        <div className="flex flex-col gap-4 p-4">
-          <div className={`panel-inner ${INSET} p-4 flex items-center gap-3`}>
-            <span className={`size-11 shrink-0 rounded-full grid place-items-center ${T2} bg-neutral-200/70 dark:bg-white/10`}>
-              <UserIcon className="w-5 h-5" />
-            </span>
-            <div className="min-w-0">
-              <span className={METRIC_LABEL}>Sesión activa</span>
-              <p className={`text-sm truncate ${T1}`}>{currentUser.email}</p>
-            </div>
-          </div>
-          <Button
-            icon={<LogOut className="w-4 h-4" />}
-            destructive
-            onClick={handleSignOut}
-            className="w-full"
-          >
-            Cerrar sesión
-          </Button>
+      <Sheet open={accountSheetOpen} onOpenChange={setAccountSheetOpen} title="Cuenta" closeButton>
+        <div className="flex flex-col gap-6 px-4 pb-6 pt-2">
+          <div className="ios-group">{accountRow}</div>
+          {signOutGroup}
         </div>
       </Sheet>
 
-      <Sheet
-        open={showNewHabitSheet}
-        onOpenChange={setShowNewHabitSheet}
-        title="Nuevo hábito"
-        closeButton
-        fullWidth
-      >
-        <div className="p-4">
-          <form onSubmit={handleAddHabit} className="flex flex-col gap-2">
-            <span className={`px-3 pt-1 ${SECTION_LABEL}`}>Configuración</span>
-            <label htmlFor="habit-title" className={`px-3 pt-2 ${METRIC_LABEL}`}>Nombre</label>
+      <Sheet open={showNewHabitSheet} onOpenChange={setShowNewHabitSheet} title="Nuevo hábito" closeButton>
+        <form onSubmit={handleAddHabit} className="flex flex-col gap-6 px-4 pb-6 pt-2">
+          <section>
+            <label htmlFor="habit-title" className="ios-section-header block">
+              Nombre
+            </label>
             <Input
               id="habit-title"
               type="text"
               required
               maxLength={80}
               autoFocus
-              placeholder="Ej. Meditación matutina 15 min"
+              placeholder="Ej. Meditar 15 minutos"
               value={newHabitTitle}
               onValueChange={setNewHabitTitle}
               size="lg"
-              className="!max-w-none"
+              style={{ maxWidth: 'none' }}
             />
+          </section>
 
-            <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Categoría</span>
-            <div className="flex flex-wrap gap-2 px-1">
-              {['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'].map((cat) => (
+          <section>
+            <h3 className="ios-section-header">Categoría</h3>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => (
                 <Button
-                  type="button"
                   key={cat}
-                  size="sm"
                   variant={newHabitCategory === cat ? 'filled' : 'glass'}
-                  tint="var(--lg-fill)"
                   onClick={() => setNewHabitCategory(cat)}
                   aria-pressed={newHabitCategory === cat}
-                  icon={<span className={`size-1.5 rounded-full ${CATEGORY_DOT[cat]}`} />}
                 >
                   {cat}
                 </Button>
               ))}
             </div>
+          </section>
 
-            <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Icono</span>
-            <div className="flex flex-wrap gap-1 px-1">
+          <section>
+            <h3 className="ios-section-header">Icono</h3>
+            <div className="flex flex-wrap gap-2">
               {Object.keys(ICON_MAP).map((iconKey) => {
                 const IconComp = ICON_MAP[iconKey];
                 return (
                   <Button
-                    type="button"
                     key={iconKey}
+                    size="lg"
                     onClick={() => setNewHabitIcon(iconKey)}
                     aria-pressed={newHabitIcon === iconKey}
                     aria-label={`Icono ${iconKey}`}
-                    icon={<IconComp className="w-4 h-4" />}
-                    size="md"
+                    icon={<IconComp />}
                     variant={newHabitIcon === iconKey ? 'filled' : 'glass'}
-                    tint="var(--lg-fill)"
                   />
                 );
               })}
             </div>
+          </section>
 
-            <div className={`grid grid-cols-2 gap-2 border-t ${HAIR} pt-3 mt-2`}>
-              <Button type="button" onClick={() => setShowNewHabitSheet(false)}>Cancelar</Button>
-              <Button type="submit" variant="filled" tint="var(--lg-fill)">Guardar</Button>
-            </div>
-          </form>
-        </div>
+          <Button type="submit" variant="filled" size="lg" className="w-full" disabled={!newHabitTitle.trim()}>
+            Añadir hábito
+          </Button>
+        </form>
       </Sheet>
 
       <Dialog
@@ -1969,11 +1673,13 @@ export default function App() {
           if (!open) setDeleteCandidate(null);
         }}
         title={deleteCandidate ? `¿Eliminar “${deleteCandidate.title}”?` : '¿Eliminar hábito?'}
-        description="Se perderán sus registros asociados. Esta acción no se puede deshacer."
+        description="Se borrarán también sus registros. Esta acción no se puede deshacer."
         actions={
           <>
             <Button onClick={() => setDeleteCandidate(null)}>Cancelar</Button>
-            <Button destructive onClick={confirmDeleteHabit}>Eliminar</Button>
+            <Button destructive onClick={confirmDeleteHabit}>
+              Eliminar
+            </Button>
           </>
         }
       />
@@ -1981,39 +1687,31 @@ export default function App() {
       <Modal
         open={showSupabaseModal}
         onOpenChange={setShowSupabaseModal}
-        title={
-          <span className="inline-flex items-center gap-2">
-            <Database className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
-            Esquema SQL para Supabase
-          </span>
-        }
+        title="Esquema SQL"
         size="lg"
         footer={
-          <Button onClick={() => setShowSupabaseModal(false)}>Cerrar</Button>
+          <>
+            <Button
+              icon={copiedSql ? <Check /> : <Copy />}
+              onClick={() => {
+                navigator.clipboard.writeText(SUPABASE_SCHEMA_SQL);
+                setCopiedSql(true);
+                setTimeout(() => setCopiedSql(false), 2000);
+              }}
+            >
+              {copiedSql ? 'Copiado' : 'Copiar'}
+            </Button>
+            <Button variant="filled" onClick={() => setShowSupabaseModal(false)}>
+              Listo
+            </Button>
+          </>
         }
       >
-        <div className="space-y-3">
-          <p className={`text-xs ${T3}`}>Copia y pega este script en el SQL Editor de tu proyecto.</p>
-          <div className={`panel-inner ${INSET} p-2 space-y-2`}>
-            <div className="flex items-center justify-between gap-2 pl-2">
-              <span className={`text-xs font-mono truncate ${T3}`}>supabase_habits_schema.sql</span>
-              <Button
-                size="sm"
-                icon={copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                onClick={() => {
-                  navigator.clipboard.writeText(SUPABASE_SCHEMA_SQL);
-                  setCopiedSql(true);
-                  setTimeout(() => setCopiedSql(false), 2000);
-                }}
-                aria-pressed={copiedSql}
-              >
-                {copiedSql ? 'Copiado' : 'Copiar SQL'}
-              </Button>
-            </div>
-            <pre className={`panel-chip text-xs font-mono overflow-x-auto leading-relaxed max-h-72 p-3 bg-black/[0.05] dark:bg-black/[0.30] ${T2}`}>
-              {SUPABASE_SCHEMA_SQL}
-            </pre>
-          </div>
+        <div className="flex flex-col gap-3">
+          <p className="text-subhead text-label-2">Pega este script en el SQL Editor de tu proyecto de Supabase.</p>
+          <pre className="max-h-72 overflow-auto rounded-2xl bg-fill p-4 font-mono text-caption leading-relaxed text-label">
+            {SUPABASE_SCHEMA_SQL}
+          </pre>
         </div>
       </Modal>
 
@@ -2021,11 +1719,14 @@ export default function App() {
         <Glass
           role="status"
           aria-live="polite"
-          className={`!fixed bottom-4 left-1/2 z-[1100] -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm rounded-full px-4 py-3 text-xs font-semibold flex items-center gap-2 ${
-            toast.type === 'success' ? SIGNAL_TEXT.success : SIGNAL_TEXT.danger
-          }`}
+          className="animate-fadeIn !fixed left-1/2 z-[1100] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-2.5 rounded-full px-4 py-3 text-subhead font-medium"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 96px)' }}
         >
-          {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+          {toast.type === 'success' ? (
+            <CheckCircle2 className="size-5 shrink-0 text-green" aria-hidden />
+          ) : (
+            <AlertCircle className="size-5 shrink-0 text-red" aria-hidden />
+          )}
           <span>{toast.message}</span>
         </Glass>
       )}
