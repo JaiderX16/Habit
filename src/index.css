@@ -28,46 +28,48 @@
     --ui-inner-radius: calc(var(--ui-panel-radius) - var(--ui-panel-pad)); /* 16px */
     --ui-chip-radius: calc(var(--ui-inner-radius) - 8px);                  /* 8px  */
 
-    /* Light = "pearl frost": pale-gray glass over a pearl field, dark ink.
-       50% glass: over the field ~#c7c7cc (neutral-900 10.6:1); over dark
-       content primary text still >= 4.6:1. Heavier blur keeps it calm. */
-    --glass-bg: rgba(198, 198, 204, 0.5);
-    --glass-bg-strong: rgba(198, 198, 204, 0.72);
-    --glass-border: rgba(0, 0, 0, 0.07);
-    --glass-highlight: rgba(255, 255, 255, 0.4);
-    --glass-depth: 0 10px 40px -12px rgba(0, 0, 0, 0.18);
-    --glass-blur: 40px;
-    --ui-field: #c8c8cd;
-    --ui-ink: #171717;               /* text primary (neutral-900) */
-    --ui-ink-2: #262626;             /* text secondary, idle icons (neutral-800) */
-    --ui-ink-3: #46464b;             /* text tertiary — the light text floor */
-    --ui-hover: rgba(0, 0, 0, 0.06);
-    --ui-pressed: rgba(0, 0, 0, 0.08);
-    --ui-divider: rgba(0, 0, 0, 0.08);
-    --ui-focus: #0369a1;             /* sky-700 */
-    --ui-danger-hover-bg: rgba(239, 68, 68, 0.1);
-    --ui-danger-hover-text: #7f1d1d; /* red-900 */
+    --glass-bg: rgba(244, 245, 255, 0.72);
+    --glass-bg-strong: rgba(249, 250, 255, 0.9);
+    --glass-border: rgba(99, 102, 241, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.78);
+    --glass-depth: 0 16px 48px -16px rgba(67, 56, 202, 0.18);
+    --glass-blur: 32px;
+    --ui-field: #eef0ff;
+    --ui-ink: #1d1b3a;
+    --ui-ink-2: #38365f;
+    --ui-ink-3: #555572;
+    --ui-hover: rgba(99, 102, 241, 0.08);
+    --ui-pressed: rgba(99, 102, 241, 0.13);
+    --ui-divider: rgba(99, 102, 241, 0.14);
+    --ui-focus: #4f46e5;
+    --ui-danger-hover-bg: rgba(244, 63, 94, 0.12);
+    --ui-danger-hover-text: #9f1239;
+    --page-glow-a: rgba(99, 102, 241, 0.14);
+    --page-glow-b: rgba(14, 165, 233, 0.1);
+    --page-glow-c: rgba(236, 72, 153, 0.07);
   }
 
-  /* Dark = "smoke glass": translucent graphite, white ink. Hover darkens,
-     the pressed/selected state lightens (the one state that should pop). */
+  /* Deep indigo glass keeps the interface colorful without bright surfaces. */
   .dark {
-    --glass-bg: rgba(30, 30, 32, 0.66);
-    --glass-bg-strong: rgba(30, 30, 32, 0.78);
-    --glass-border: rgba(255, 255, 255, 0.14);
-    --glass-highlight: rgba(255, 255, 255, 0.18);
-    --glass-depth: 0 10px 40px -12px rgba(0, 0, 0, 0.35);
+    --glass-bg: rgba(36, 40, 66, 0.76);
+    --glass-bg-strong: rgba(29, 32, 54, 0.9);
+    --glass-border: rgba(165, 180, 252, 0.2);
+    --glass-highlight: rgba(199, 210, 254, 0.16);
+    --glass-depth: 0 16px 48px -16px rgba(4, 6, 25, 0.52);
     --glass-blur: 32px;
-    --ui-field: #0a0a0c;
-    --ui-ink: #ffffff;
-    --ui-ink-2: rgba(255, 255, 255, 0.85);
-    --ui-ink-3: rgba(255, 255, 255, 0.85); /* smoke has room for two text tiers only */
-    --ui-hover: rgba(0, 0, 0, 0.14);
-    --ui-pressed: rgba(255, 255, 255, 0.1);
-    --ui-divider: rgba(255, 255, 255, 0.14);
-    --ui-focus: #bae6fd;             /* sky-200 */
-    --ui-danger-hover-bg: rgba(239, 68, 68, 0.22);
-    --ui-danger-hover-text: #fee2e2; /* red-100 */
+    --ui-field: #101323;
+    --ui-ink: #f5f3ff;
+    --ui-ink-2: rgba(232, 234, 255, 0.9);
+    --ui-ink-3: rgba(203, 213, 255, 0.74);
+    --ui-hover: rgba(165, 180, 252, 0.1);
+    --ui-pressed: rgba(165, 180, 252, 0.16);
+    --ui-divider: rgba(165, 180, 252, 0.17);
+    --ui-focus: #c4b5fd;
+    --ui-danger-hover-bg: rgba(244, 63, 94, 0.2);
+    --ui-danger-hover-text: #ffe4e6;
+    --page-glow-a: rgba(99, 102, 241, 0.22);
+    --page-glow-b: rgba(14, 165, 233, 0.12);
+    --page-glow-c: rgba(217, 70, 239, 0.1);
   }
 }
 
@@ -235,6 +237,64 @@
     color: var(--ui-ink);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
+}
+
+html[data-theme='light'] {
+  --lg-foreground: #201e3a;
+  --lg-muted: rgb(71 70 98 / 0.68);
+  --lg-glass: rgb(255 255 255 / 0.7);
+  --lg-glass-active: rgb(224 231 255 / 0.94);
+  --lg-glass-clear: rgb(255 255 255 / 0.3);
+  --lg-edge: rgb(79 70 229 / 0.16);
+  --lg-drop: rgb(49 46 129 / 0.1);
+  --lg-selection: rgb(99 102 241 / 0.14);
+  --lg-tab-selection: rgb(99 102 241 / 0.14);
+  --lg-segment-track: rgb(99 102 241 / 0.1);
+  --lg-segment-thumb: #fff;
+  --lg-segment-label: #312e81;
+  --lg-field-glass: rgb(247 248 255 / 0.8);
+  --lg-field-glass-active: rgb(238 242 255 / 0.96);
+  --lg-field-outline: rgb(79 70 229 / 0.16);
+  --lg-placeholder: rgb(55 53 91 / 0.6);
+  --lg-surface: rgb(246 247 255 / 0.96);
+  --lg-surface-edge: rgb(79 70 229 / 0.16);
+  --lg-shadow: rgb(49 46 129 / 0.16);
+  --lg-fill: #6366f1;
+  --lg-ring: #4f46e5;
+}
+
+html[data-theme='dark'] {
+  --lg-foreground: #f5f3ff;
+  --lg-muted: rgb(224 231 255 / 0.68);
+  --lg-glass: rgb(42 46 75 / 0.84);
+  --lg-glass-active: rgb(65 70 110 / 0.92);
+  --lg-glass-clear: rgb(165 180 252 / 0.14);
+  --lg-edge: rgb(165 180 252 / 0.22);
+  --lg-drop: rgb(0 0 0 / 0.26);
+  --lg-selection: rgb(165 180 252 / 0.2);
+  --lg-tab-selection: rgb(165 180 252 / 0.2);
+  --lg-tab-well: rgb(165 180 252 / 0.12);
+  --lg-tab-vivid: #c4b5fd 22%;
+  --lg-segment-track: rgb(165 180 252 / 0.12);
+  --lg-segment-thumb: rgb(165 180 252 / 0.3);
+  --lg-segment-label: #f5f3ff;
+  --lg-field-glass: rgb(50 55 88 / 0.82);
+  --lg-field-glass-active: rgb(70 76 116 / 0.92);
+  --lg-field-outline: rgb(165 180 252 / 0.2);
+  --lg-placeholder: rgb(224 231 255 / 0.72);
+  --lg-surface: rgb(29 33 57 / 0.96);
+  --lg-surface-edge: rgb(165 180 252 / 0.2);
+  --lg-shadow: rgb(0 0 0 / 0.42);
+  --lg-fill: #818cf8;
+  --lg-ring: #c4b5fd;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at 12% 0%, var(--page-glow-a), transparent 44%),
+    radial-gradient(ellipse at 92% 16%, var(--page-glow-b), transparent 38%),
+    radial-gradient(ellipse at 52% 100%, var(--page-glow-c), transparent 42%);
+  background-attachment: fixed;
 }
 
 .no-scrollbar { scrollbar-width: none; }

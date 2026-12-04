@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Check,
   Plus,
@@ -33,18 +33,21 @@ import {
   User as UserIcon,
   Sun,
   Moon,
+  Settings2,
   Zap,
-  CheckCheck
+  CheckCheck,
+  GripVertical
 } from 'lucide-react';
-import { supabase } from './lib/supabase';
+import { supabase, isSupabaseConfigured } from './lib/supabase';
+import type { Habit, Logs, Signal } from './utils/types';
 import { AuthView } from './components/AuthView';
 import { useTheme } from './lib/use-theme';
+import { Button, Dialog, Glass, Input, Modal, Progress, SegmentedControl, Switch, TabBar } from '../glisse/src';
 import {
   T1, T2, T3, INSET, HAIR, HOVER, PRESSED, RING, SECTION_LABEL, METRIC_LABEL,
   PRIMARY_BTN, SECONDARY_BTN, INPUT, BADGE, STATUS_BADGE, DOT, SIGNAL_TEXT, CLOSE_BTN
 } from './lib/ui';
 
-type Signal = 'success' | 'ok' | 'warn' | 'idle';
 // 100% → éxito, ≥60 → ok, >0 → aviso, 0 → idle
 const statusOf = (pct: number): Signal => (pct === 100 ? 'success' : pct >= 60 ? 'ok' : pct > 0 ? 'warn' : 'idle');
 // Intensidad monocroma para mapas de calor (sin rellenos de acento).
@@ -66,6 +69,45 @@ const formatDateKey = (date: Date) => {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+};
+
+const applyHabitOrder = (habits: Habit[], ids: string[]) => {
+  const positions = new Map<string, number>(ids.map((id, index): [string, number] => [id, index]));
+  return habits
+    .map((habit, index) => ({ habit, index }))
+    .sort(
+      (a, b) =>
+        (positions.get(a.habit.id) ?? Number.MAX_SAFE_INTEGER) -
+          (positions.get(b.habit.id) ?? Number.MAX_SAFE_INTEGER) ||
+        a.index - b.index
+    )
+    .map(({ habit }) => habit);
+};
+
+const readStoredHabitOrder = (userId?: string) => {
+  try {
+    const savedHabits =
+      (userId && localStorage.getItem(`mono_habits_${userId}`)) ||
+      localStorage.getItem('mono_habits_v2');
+    if (savedHabits) {
+      const parsed = JSON.parse(savedHabits);
+      if (Array.isArray(parsed)) {
+        const ids = parsed.map((habit) => habit?.id).filter((id): id is string => typeof id === 'string');
+        if (ids.length > 0) return ids;
+      }
+    }
+
+    const savedOrder =
+      (userId && localStorage.getItem(`mono_habit_order_${userId}`)) ||
+      localStorage.getItem('mono_habit_order_v1');
+    if (savedOrder) {
+      const parsed = JSON.parse(savedOrder);
+      if (Array.isArray(parsed)) return parsed.filter((id): id is string => typeof id === 'string');
+    }
+  } catch (error) {
+    console.error('No se pudo leer el orden local de hábitos:', error);
+  }
+  return [];
 };
 
 const getDaysArray = (numDays: number, refDate = new Date()) => {
@@ -112,6 +154,7 @@ const CATEGORY_DOT: Record<string, string> = {
 // ============================================================================
 
 async function syncHabitToSupabase(habit: any, userId?: string): Promise<boolean> {
+  if (!supabase) return false;
   const payload: any = {
     id: habit.id,
     title: habit.title,
@@ -135,6 +178,7 @@ async function syncHabitToSupabase(habit: any, userId?: string): Promise<boolean
 }
 
 async function syncLogToSupabase(habitId: string, dateKey: string, completed: boolean, userId?: string): Promise<boolean> {
+  if (!supabase) return false;
   const payload: any = {
     habit_id: habitId,
     date_key: dateKey,
@@ -244,6 +288,12 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false);
+      setCurrentUser(null);
+      return;
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setCurrentUser(session?.user ?? null);
       setAuthLoading(false);
@@ -262,7 +312,7 @@ export default function App() {
   }, []);
 
   // Carga Local-First inmediata desde localStorage
-  const [habits, setHabits] = useState<any[]>(() => {
+  const [habits, setHabits] = useState<Habit[]>(() => {
     try {
       const saved = localStorage.getItem('mono_habits_v2') || localStorage.getItem('mono_habits_v1');
       if (saved) {
@@ -275,7 +325,7 @@ export default function App() {
     return [];
   });
 
-  const [logs, setLogs] = useState<Record<string, Record<string, boolean>>>(() => {
+  const [logs, setLogs] = useState<Logs>(() => {
     try {
       const saved = localStorage.getItem('mono_habit_logs_v2') || localStorage.getItem('mono_habit_logs_v1');
       if (saved) {
@@ -294,9 +344,12 @@ export default function App() {
   const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
 
   const [period, setPeriod] = useState<'week' | 'month' | 'year'>('week');
-  const [view, setView] = useState<'hoy' | 'progreso'>(() => {
+  const [view, setView] = useState<'hoy' | 'habitos' | 'progreso' | 'ajustes'>(() => {
     try {
-      return localStorage.getItem('habits-view') === 'progreso' ? 'progreso' : 'hoy';
+      const savedView = localStorage.getItem('habits-view');
+      return savedView === 'habitos' || savedView === 'progreso' || savedView === 'ajustes'
+        ? savedView
+        : 'hoy';
     } catch {
       return 'hoy';
     }
@@ -321,10 +374,33 @@ export default function App() {
 
   const [supabaseConnected, setSupabaseConnected] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [deleteCandidate, setDeleteCandidate] = useState<Habit | null>(null);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [draggingHabitId, setDraggingHabitId] = useState<string | null>(null);
+  const [reorderAnnouncement, setReorderAnnouncement] = useState('');
+  const draggedHabitId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setDeleteCandidate(null);
+      setShowNewHabitModal(false);
+      setShowSupabaseModal(false);
+      setShowGeometryGuide(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Cargar caché del usuario
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser || !supabase) return;
     try {
       const userHabitsStr = localStorage.getItem(`mono_habits_${currentUser.id}`);
       const userLogsStr = localStorage.getItem(`mono_habit_logs_${currentUser.id}`);
@@ -345,7 +421,7 @@ export default function App() {
 
   // Sincronización con Supabase (Auto-heal bidireccional)
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser || !supabase) return;
 
     let isMounted = true;
     async function syncWithSupabase() {
@@ -369,10 +445,13 @@ export default function App() {
               icon: h.icon || 'Target',
               targetRate: Number(h.target_rate) || 0.8
             }));
+            const orderedHabits = applyHabitOrder(loadedHabits, readStoredHabitOrder(currentUser.id));
             if (isMounted) {
-              setHabits(loadedHabits);
-              localStorage.setItem(`mono_habits_${currentUser.id}`, JSON.stringify(loadedHabits));
-              localStorage.setItem('mono_habits_v2', JSON.stringify(loadedHabits));
+              setHabits(orderedHabits);
+              localStorage.setItem(`mono_habits_${currentUser.id}`, JSON.stringify(orderedHabits));
+              localStorage.setItem(`mono_habit_order_${currentUser.id}`, JSON.stringify(orderedHabits.map(({ id }) => id)));
+              localStorage.setItem('mono_habits_v2', JSON.stringify(orderedHabits));
+              localStorage.setItem('mono_habit_order_v1', JSON.stringify(orderedHabits.map(({ id }) => id)));
             }
           } else {
             setHabits((currentLocal) => {
@@ -436,8 +515,10 @@ export default function App() {
     try {
       if (currentUser?.id) {
         localStorage.setItem(`mono_habits_${currentUser.id}`, JSON.stringify(habits));
+        localStorage.setItem(`mono_habit_order_${currentUser.id}`, JSON.stringify(habits.map(({ id }) => id)));
       }
       localStorage.setItem('mono_habits_v2', JSON.stringify(habits));
+      localStorage.setItem('mono_habit_order_v1', JSON.stringify(habits.map(({ id }) => id)));
     } catch (e) {
       console.error(e);
     }
@@ -458,6 +539,26 @@ export default function App() {
   const last7Days = useMemo(() => getDaysArray(7), []);
   const last30Days = useMemo(() => getDaysArray(30), []);
   const last365Days = useMemo(() => getDaysArray(365), []);
+
+  const reorderHabit = (sourceId: string, targetId: string, placeAfter: boolean) => {
+    setHabits((current) => {
+      const sourceIndex = current.findIndex((habit) => habit.id === sourceId);
+      const targetIndex = current.findIndex((habit) => habit.id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return current;
+
+      const reordered = [...current];
+      const [movedHabit] = reordered.splice(sourceIndex, 1);
+      let insertionIndex = targetIndex + (placeAfter ? 1 : 0);
+      if (sourceIndex < insertionIndex) insertionIndex -= 1;
+      reordered.splice(insertionIndex, 0, movedHabit);
+      return reordered;
+    });
+  };
+
+  const finishHabitDrag = () => {
+    draggedHabitId.current = null;
+    setDraggingHabitId(null);
+  };
 
   const toggleHabit = (habitId: string, dateKey = selectedDateKey) => {
     let nextVal = false;
@@ -523,11 +624,20 @@ export default function App() {
 
   const handleAddHabit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newHabitTitle.trim()) return;
+    const title = newHabitTitle.trim();
+    if (!title) return;
+    if (title.length > 80) {
+      setToast({ type: 'error', message: 'El nombre debe tener 80 caracteres o menos.' });
+      return;
+    }
+    if (habits.some((habit) => habit.title.toLocaleLowerCase() === title.toLocaleLowerCase())) {
+      setToast({ type: 'error', message: 'Ya existe un hábito con ese nombre.' });
+      return;
+    }
 
     const newHabit = {
       id: `h-${Date.now()}`,
-      title: newHabitTitle.trim(),
+      title,
       category: newHabitCategory.trim() || 'General',
       icon: newHabitIcon,
       targetRate: 0.8
@@ -548,13 +658,20 @@ export default function App() {
 
     setNewHabitTitle('');
     setShowNewHabitModal(false);
+    setToast({ type: 'success', message: 'Hábito creado correctamente.' });
 
     syncHabitToSupabase(newHabit, currentUser?.id).then((ok) => {
       if (ok) setSupabaseConnected(true);
     });
   };
 
-  const handleDeleteHabit = (id: string) => {
+  const handleDeleteHabit = (habit: Habit) => {
+    setDeleteCandidate(habit);
+  };
+
+  const confirmDeleteHabit = () => {
+    if (!deleteCandidate) return;
+    const id = deleteCandidate.id;
     setHabits((prev) => {
       const updated = prev.filter((h) => h.id !== id);
       try {
@@ -567,18 +684,41 @@ export default function App() {
       }
       return updated;
     });
+    setLogs((prev) => {
+      const updated: Logs = {};
+      Object.entries(prev).forEach(([dateKey, habitMap]) => {
+        const nextMap = { ...habitMap };
+        delete nextMap[id];
+        updated[dateKey] = nextMap;
+      });
+      try {
+        if (currentUser?.id) {
+          localStorage.setItem(`mono_habit_logs_${currentUser.id}`, JSON.stringify(updated));
+        }
+        localStorage.setItem('mono_habit_logs_v2', JSON.stringify(updated));
+      } catch (e) {
+        console.error(e);
+      }
+      return updated;
+    });
 
     if (analyticsHabitFilter === id) {
       setAnalyticsHabitFilter('all');
     }
 
-    supabase
-      .from('habits')
-      .delete()
-      .eq('id', id)
-      .then(({ error }) => {
-        if (!error) setSupabaseConnected(true);
-      });
+    setDeleteCandidate(null);
+    setToast({ type: 'success', message: 'Hábito eliminado.' });
+
+    if (supabase) {
+      supabase
+        .from('habits')
+        .delete()
+        .eq('id', id)
+        .then(({ error }) => {
+          if (!error) setSupabaseConnected(true);
+          else setToast({ type: 'error', message: 'No se pudo eliminar el hábito en la nube.' });
+        });
+    }
   };
 
   const getHabitStreak = (habitId: string) => {
@@ -854,24 +994,29 @@ export default function App() {
     </div>
   );
   const openNewHabit = () => setShowNewHabitModal(true);
+  const handleSignOut = async () => {
+    if (supabase) await supabase.auth.signOut();
+    setCurrentUser(null);
+    setHabits([]);
+    setLogs({});
+  };
 
   return (
-    <div className={`relative min-h-screen pb-20 ${T1}`}>
+    <div className={`relative min-h-screen pb-32 ${T1}`}>
       {/* Orbes suaves: dan algo que esmerilar al vidrio en una página con scroll */}
       <div aria-hidden className="pointer-events-none fixed -top-40 -left-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
       <div aria-hidden className="pointer-events-none fixed -bottom-40 -right-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
 
       {isSyncing && (
-        <div
-          role="progressbar"
+        <Progress
           aria-label="Sincronizando con Supabase"
-          className="fixed top-0 inset-x-0 z-[1000] h-0.5 animate-pulse bg-gradient-to-r from-sky-600 via-indigo-500 to-fuchsia-600 shadow-[0_0_8px_rgba(2,132,199,0.35)] dark:from-sky-400 dark:via-indigo-400 dark:to-fuchsia-400 dark:shadow-[0_0_10px_rgba(56,189,248,0.6)]"
+          className="fixed top-0 inset-x-0 z-[1000] h-1"
         />
       )}
 
       <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-4 md:pt-6 space-y-4 md:space-y-6">
         {/* HEADER — pad 6 + 44px circle r22 = 28 */}
-        <header className="glass rounded-[28px] p-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <Glass role="banner" className="rounded-[28px] p-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <div className="flex flex-1 lg:flex-none items-center gap-3 min-w-0 pr-2">
             <span className={`size-11 shrink-0 rounded-full ${INSET} grid place-items-center`}>
               <span className="size-2.5 rounded-full bg-gradient-to-br from-sky-500 to-fuchsia-500" />
@@ -882,83 +1027,23 @@ export default function App() {
             </div>
           </div>
 
-          {/* pad 6 + 32px pill r16 = 22 — en móvil baja a su propia fila */}
-          <div role="radiogroup" aria-label="Vista" className={`order-last lg:order-none w-full lg:w-auto lg:mx-auto grid grid-cols-2 gap-1 rounded-[22px] ${INSET} p-1.5`}>
-            {[
-              { id: 'hoy', label: 'Hoy', Icon: CheckCheck },
-              { id: 'progreso', label: 'Progreso', Icon: BarChart3 }
-            ].map(({ id, label, Icon }) => (
-              <button key={id} role="radio" aria-checked={view === id} aria-pressed={view === id} onClick={() => setView(id as 'hoy' | 'progreso')} className={`pill lg:px-5 ${RING}`}>
-                <Icon className="w-3.5 h-3.5" />
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            <span className={`hidden 2xl:inline-flex h-11 items-center gap-2 px-3 text-[11px] ${T3}`}>
-              <UserIcon className="w-3.5 h-3.5" />
-              <span className="font-mono max-w-[160px] truncate">{currentUser.email}</span>
-            </span>
-
-            <button
-              onClick={() => setShowSupabaseModal(true)}
-              title="Ver esquema SQL de Supabase"
-              aria-label={supabaseConnected ? 'Supabase conectado' : 'Supabase sin conexión'}
-              className={`h-11 min-w-11 inline-flex items-center justify-center gap-2 rounded-full px-0 md:px-4 text-[11px] font-semibold ${T2} ${HOVER} transition-colors ${RING}`}
+          <div className="flex items-center shrink-0">
+            <Button
+              icon={<Plus className="w-4 h-4" />}
+              variant="filled"
+              tint="#6366f1"
+              onClick={openNewHabit}
+              aria-label="Nuevo hábito"
+              className="max-sm:!w-11 max-sm:!px-0"
             >
-              {isSyncing ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-900 dark:text-amber-200" />
-              ) : (
-                <span className={`size-2 rounded-full ${supabaseConnected ? DOT.success : DOT.idle}`} />
-              )}
-              <span className="hidden md:inline">{isSyncing ? 'Sincronizando' : supabaseConnected ? 'Supabase conectado' : 'Supabase sin conexión'}</span>
-            </button>
-
-            <div className="hidden sm:block dock-divider dock-divider--vertical mx-1" />
-
-            <button
-              className="pill-btn"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-            <button
-              className="pill-btn max-sm:!hidden"
-              onClick={() => setShowGeometryGuide((prev) => !prev)}
-              aria-label="Guía de geometría"
-              title="Guía de geometría"
-              aria-pressed={showGeometryGuide}
-            >
-              <Info className="w-4 h-4" />
-            </button>
-            <button
-              className="pill-btn pill-btn--danger"
-              aria-label="Cerrar sesión"
-              title={`Cerrar sesión (${currentUser.email})`}
-              onClick={async () => {
-                await supabase.auth.signOut();
-                setCurrentUser(null);
-                setHabits([]);
-                setLogs({});
-              }}
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-
-            {/* 44px en la barra para mantener 6 + 22 = 28 */}
-            <button onClick={openNewHabit} aria-label="Nuevo hábito" className={`${PRIMARY_BTN} !h-11 max-sm:!w-11 max-sm:!px-0`}>
-              <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Nuevo hábito</span>
-            </button>
+            </Button>
           </div>
-        </header>
+        </Glass>
 
         {/* GUÍA — .panel: pad 12 + inset r16 = 28 */}
         {showGeometryGuide && (
-          <section aria-label="Guía de geometría" className="glass panel animate-fadeIn">
+          <Glass role="region" aria-label="Guía de geometría" className="panel animate-fadeIn">
             <div className="flex items-center justify-between gap-3 mb-2 pl-2">
               <span className="text-sm font-semibold flex items-center gap-2 flex-wrap">
                 <Info className="w-4 h-4 text-sky-900 dark:text-sky-100" />
@@ -975,13 +1060,183 @@ export default function App() {
               puntos, iconos, anillos y líneas— siempre acompañado de palabras. Panel 28 → grupo 16 → chip 8;
               barra 6 + 22 = 28; fila 8 + 20 = 28; contenedor de filas 12 + 28 = 40.
             </p>
-          </section>
+          </Glass>
         )}
 
-        {view === 'hoy' ? (
+        {view === 'ajustes' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+            <Glass role="region" aria-label="Cuenta" className="panel flex flex-col gap-3">
+              <div className="px-2 pt-1">
+                <h2 className="text-sm font-semibold">Cuenta</h2>
+                <p className={`text-xs mt-1 ${T3}`}>Sesión y perfil activo</p>
+              </div>
+              <div className={`panel-inner ${INSET} p-3 flex items-center gap-3`}>
+                <span className={`size-10 rounded-full grid place-items-center ${T2} bg-indigo-200/70 dark:bg-indigo-300/15`}>
+                  <UserIcon className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <span className={METRIC_LABEL}>Sesión activa</span>
+                  <p className={`text-sm truncate ${T1}`}>{currentUser.email}</p>
+                </div>
+              </div>
+              <Button
+                icon={<LogOut className="w-4 h-4" />}
+                destructive
+                onClick={handleSignOut}
+                className="self-start"
+              >
+                Cerrar sesión
+              </Button>
+            </Glass>
+
+            <Glass role="region" aria-label="Apariencia" className="panel flex flex-col gap-3">
+              <div className="px-2 pt-1">
+                <h2 className="text-sm font-semibold">Apariencia</h2>
+                <p className={`text-xs mt-1 ${T3}`}>Personaliza el aspecto de Habits</p>
+              </div>
+              <div className={`panel-inner ${INSET} p-3 flex items-center justify-between gap-3`}>
+                <span className="flex items-center gap-2 text-sm">
+                  {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                  Modo {theme === 'dark' ? 'oscuro' : 'claro'}
+                </span>
+                <Button
+                  icon={theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                  onClick={toggleTheme}
+                  aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                >
+                  {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+                </Button>
+              </div>
+              <div className={`panel-inner ${INSET} p-3 flex items-center justify-between gap-3`}>
+                <div>
+                  <span className="text-sm font-medium">Guía de geometría</span>
+                  <p className={`text-xs mt-0.5 ${T3}`}>Mostrar la guía visual de las superficies</p>
+                </div>
+                <Switch
+                  checked={showGeometryGuide}
+                  onCheckedChange={setShowGeometryGuide}
+                  aria-label="Mostrar guía de geometría"
+                />
+              </div>
+            </Glass>
+
+            <Glass role="region" aria-label="Sincronización" className="panel flex flex-col gap-3 lg:col-span-2">
+              <div className="px-2 pt-1">
+                <h2 className="text-sm font-semibold">Sincronización</h2>
+                <p className={`text-xs mt-1 ${T3}`}>Estado de conexión y esquema de datos</p>
+              </div>
+              <div className={`panel-inner ${INSET} p-3 flex flex-wrap items-center justify-between gap-3`}>
+                <span className={`flex items-center gap-2 text-sm ${supabaseConnected ? SIGNAL_TEXT.success : SIGNAL_TEXT.warn}`}>
+                  <span className={`size-2 rounded-full ${supabaseConnected ? DOT.success : DOT.idle}`} />
+                  {isSyncing
+                    ? 'Sincronizando…'
+                    : supabaseConnected
+                    ? 'Supabase conectado'
+                    : isSupabaseConfigured
+                    ? 'Esperando sincronización'
+                    : 'Supabase no configurado'}
+                </span>
+                <Button
+                  icon={<Database className="w-4 h-4" />}
+                  onClick={() => setShowSupabaseModal(true)}
+                >
+                  Ver esquema SQL
+                </Button>
+              </div>
+            </Glass>
+          </div>
+        ) : view === 'habitos' ? (
+          <Glass role="region" aria-label="Mis hábitos" className="panel flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-2 pt-1">
+              <div>
+                <h2 className="text-sm font-semibold">Mis hábitos</h2>
+                <p className={`text-xs mt-1 ${T3}`}>
+                  Administra tu rutina y revisa el avance de los últimos siete días.
+                </p>
+              </div>
+              <Button
+                icon={<Plus className="w-4 h-4" />}
+                variant="filled"
+                tint="#6366f1"
+                onClick={openNewHabit}
+              >
+                Nuevo hábito
+              </Button>
+            </div>
+
+            {habits.length === 0 ? (
+              <div className={`panel-inner ${INSET} p-6 text-center space-y-3`}>
+                <Target className={`w-6 h-6 mx-auto ${T2}`} />
+                <p className="text-sm font-medium">Aún no tienes hábitos</p>
+                <Button
+                  icon={<Plus className="w-4 h-4" />}
+                  variant="filled"
+                  tint="#6366f1"
+                  onClick={openNewHabit}
+                >
+                  Crear mi primer hábito
+                </Button>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {habits.map((habit) => {
+                  const IconComponent = ICON_MAP[habit.icon] || Target;
+                  const isDone = Boolean(logs[todayKey]?.[habit.id]);
+                  const weekCompleted = last7Days.reduce(
+                    (total, day) => total + Number(Boolean(logs[day.key]?.[habit.id])),
+                    0
+                  );
+                  return (
+                    <li key={habit.id} className={`panel-inner ${INSET} p-3 sm:p-4 flex flex-wrap items-center gap-3`}>
+                      <span className={`size-10 shrink-0 rounded-full grid place-items-center ${T2} bg-indigo-200/70 dark:bg-indigo-300/15`}>
+                        <IconComponent className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-medium truncate">{habit.title}</h3>
+                        <span className="flex items-center gap-1.5 mt-0.5 text-xs">
+                          <span className={`size-1.5 rounded-full ${CATEGORY_DOT[habit.category] || CATEGORY_DOT.General}`} />
+                          <span className={T3}>{habit.category}</span>
+                          <span className={`ml-2 ${T3}`}>
+                            <Flame className="inline w-3.5 h-3.5 text-amber-500 mr-1" />
+                            {getHabitStreak(habit.id)} días de racha
+                          </span>
+                        </span>
+                      </div>
+                      <div className="w-full sm:w-36 flex items-center gap-2 sm:ml-auto">
+                        <Progress
+                          value={weekCompleted}
+                          max={7}
+                          aria-label={`${habit.title}: ${weekCompleted} de 7 días`}
+                          className="flex-1"
+                        />
+                        <span className={`text-xs font-mono tabular-nums ${T3}`}>{weekCompleted}/7</span>
+                      </div>
+                      <Button
+                        icon={<Check className="w-4 h-4" />}
+                        variant={isDone ? 'filled' : 'glass'}
+                        tint="#34c759"
+                        onClick={() => toggleHabit(habit.id, todayKey)}
+                        aria-pressed={isDone}
+                        aria-label={isDone ? `Desmarcar ${habit.title} hoy` : `Marcar ${habit.title} como hecho hoy`}
+                        className="!h-10 !w-10 !p-0"
+                      />
+                      <Button
+                        icon={<Trash2 className="w-4 h-4" />}
+                        destructive
+                        onClick={() => handleDeleteHabit(habit)}
+                        aria-label={`Eliminar ${habit.title}`}
+                        className="!h-10 !w-10 !p-0"
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Glass>
+        ) : view === 'hoy' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
           {/* REGISTRO DIARIO — pad 12 + fila r28 = 40 */}
-          <section aria-label="Registro diario" className="lg:col-span-7 glass rounded-[40px] p-3 flex flex-col gap-2">
+          <Glass role="region" aria-label="Registro diario" className="lg:col-span-7 rounded-[40px] p-3 flex flex-col gap-2">
             <div className="flex items-start justify-between gap-3 px-3 pt-2 pb-1">
               <div className="min-w-0">
                 <span className={SECTION_LABEL}>Registro diario</span>
@@ -997,6 +1252,12 @@ export default function App() {
                 </span>
               </span>
             </div>
+            <Progress
+              value={selectedDayInfo.pct}
+              max={100}
+              aria-label={`Cumplimiento diario: ${selectedDayInfo.pct}%`}
+              className="mx-3"
+            />
 
             {/* .panel-inner: pad 8 + chip r8 = 16 */}
             <div className={`panel-inner ${INSET} p-2`}>
@@ -1046,14 +1307,21 @@ export default function App() {
               </div>
             ) : (
               <ul className="flex flex-col gap-2">
-                {habits.map((habit) => {
+                {habits.map((habit, habitIndex) => {
                   const IconComponent = ICON_MAP[habit.icon] || Target;
                   const isDone = Boolean(logs[selectedDateKey]?.[habit.id]);
                   const streak = getHabitStreak(habit.id);
 
                   return (
-                    // pad 8 + 40px circle r20 = 28
-                    <li key={habit.id} className={`rounded-[28px] p-2 ${INSET} border ${HAIR}`}>
+                    <li
+                      key={habit.id}
+                      data-habit-id={habit.id}
+                      aria-posinset={habitIndex + 1}
+                      aria-setsize={habits.length}
+                      className={`rounded-[28px] p-3 sm:p-4 ${INSET} border ${HAIR} transition-opacity ${
+                        draggingHabitId === habit.id ? 'opacity-55' : ''
+                      }`}
+                    >
                       <div className="flex items-center gap-3">
                         <span className={`size-10 shrink-0 rounded-full grid place-items-center bg-black/[0.05] dark:bg-white/[0.06] ${T2}`}>
                           <IconComponent className="w-4 h-4" />
@@ -1072,6 +1340,47 @@ export default function App() {
                           </div>
                         </div>
                         <button
+                          type="button"
+                          aria-label={`Reordenar ${habit.title}. Usa las flechas arriba y abajo para moverlo`}
+                          aria-keyshortcuts="ArrowUp ArrowDown"
+                          title="Arrastra para reordenar; usa ↑ y ↓ con el teclado"
+                          className={`pill-btn shrink-0 touch-none cursor-grab active:cursor-grabbing ${RING}`}
+                          onPointerDown={(event) => {
+                            if (!event.isPrimary) return;
+                            draggedHabitId.current = habit.id;
+                            setDraggingHabitId(habit.id);
+                            event.currentTarget.setPointerCapture(event.pointerId);
+                          }}
+                          onPointerMove={(event) => {
+                            const sourceId = draggedHabitId.current;
+                            if (!sourceId) return;
+                            const targetCard = document
+                              .elementFromPoint(event.clientX, event.clientY)
+                              ?.closest<HTMLElement>('[data-habit-id]');
+                            const targetId = targetCard?.dataset.habitId;
+                            if (!targetCard || !targetId || targetId === sourceId) return;
+                            const bounds = targetCard.getBoundingClientRect();
+                            reorderHabit(sourceId, targetId, event.clientY > bounds.top + bounds.height / 2);
+                          }}
+                          onPointerUp={finishHabitDrag}
+                          onPointerCancel={finishHabitDrag}
+                          onKeyDown={(event) => {
+                            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                            event.preventDefault();
+                            const nextIndex = habitIndex + (event.key === 'ArrowUp' ? -1 : 1);
+                            if (nextIndex < 0 || nextIndex >= habits.length) return;
+                            const nextHabit = habits[nextIndex];
+                            reorderHabit(
+                              habit.id,
+                              nextHabit.id,
+                              event.key === 'ArrowDown'
+                            );
+                            setReorderAnnouncement(`${habit.title} movido a la posición ${nextIndex + 1} de ${habits.length}.`);
+                          }}
+                        >
+                          <GripVertical className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button
                           onClick={() => toggleHabit(habit.id, selectedDateKey)}
                           aria-pressed={isDone}
                           aria-label={isDone ? `Desmarcar ${habit.title}` : `Marcar ${habit.title} como hecho`}
@@ -1085,7 +1394,7 @@ export default function App() {
                           <Check className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => handleDeleteHabit(habit.id)}
+                          onClick={() => handleDeleteHabit(habit)}
                           aria-label={`Eliminar ${habit.title}`}
                           title="Eliminar hábito"
                           className="pill-btn pill-btn--danger !size-10 shrink-0"
@@ -1094,8 +1403,8 @@ export default function App() {
                         </button>
                       </div>
 
-                      <div className={`mt-2 mx-1 pt-2 border-t ${HAIR} flex items-center justify-between gap-2`}>
-                        <span className={`text-[10px] font-semibold uppercase tracking-wider ${T3}`}>Últimos 7 días</span>
+                      <div className={`mt-3 pt-3 px-1 sm:px-2 border-t ${HAIR} flex items-center justify-between gap-2`}>
+                        <span className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${T3}`}>Últimos 7 días</span>
                         <div className="flex items-center gap-1">
                           {last7Days.map((d) => {
                             const doneOnDay = Boolean(logs[d.key]?.[habit.id]);
@@ -1120,6 +1429,7 @@ export default function App() {
                 })}
               </ul>
             )}
+            <span className="sr-only" aria-live="polite">{reorderAnnouncement}</span>
 
             <div className="grid grid-cols-2 gap-2">
               <button onClick={markAllForSelectedDate} disabled={habits.length === 0} className={SECONDARY_BTN}>
@@ -1131,11 +1441,11 @@ export default function App() {
                 Añadir
               </button>
             </div>
-          </section>
+          </Glass>
 
             {/* KPI — cada tarjeta es .panel (28/12) */}
             <div className="lg:col-span-5 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-4 md:gap-6">
-          <section aria-label="Ritmo semanal" className="glass panel flex flex-col gap-3">
+          <Glass role="region" aria-label="Ritmo semanal" className="panel flex flex-col gap-3">
             <div className="flex items-start justify-between gap-2 px-2 pt-1">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-sky-900 dark:text-sky-100" />
@@ -1162,9 +1472,9 @@ export default function App() {
                 {analytics.week.overallPct >= 70 ? 'Inercia óptima' : 'En consolidación'}
               </span>
             </div>
-          </section>
+          </Glass>
 
-          <section aria-label="Índice de consistencia" className="glass panel flex items-center justify-between gap-3">
+          <Glass role="region" aria-label="Índice de consistencia" className="panel flex items-center justify-between gap-3">
             <div className="space-y-2 px-2">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <Activity className="w-4 h-4 text-sky-900 dark:text-sky-100" />
@@ -1186,9 +1496,9 @@ export default function App() {
               </span>
             </div>
             <CircularProgressRing pct={analytics[period].overallPct} size={100} />
-          </section>
+          </Glass>
 
-          <section aria-label="Racha" className="glass panel flex flex-col gap-3">
+          <Glass role="region" aria-label="Racha" className="panel flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 px-2 pt-1">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <Flame className="w-4 h-4 text-amber-900 dark:text-amber-200" />
@@ -1211,12 +1521,12 @@ export default function App() {
                 {analytics.year.currentGlobalStreak > 0 ? 'Cadena activa' : 'Lista para iniciar'}
               </span>
             </div>
-          </section>
+          </Glass>
             </div>
           </div>
         ) : (
           // ANALÍTICAS — .panel: pad 12 + inset r16 = 28
-          <section aria-label="Rendimiento y evolución" className="glass panel flex flex-col gap-3">
+          <Glass role="region" aria-label="Rendimiento y evolución" className="panel flex flex-col gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2 pt-1">
               <div>
                 <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -1226,24 +1536,19 @@ export default function App() {
                 <p className={`text-[11px] mt-0.5 ${T3}`}>Diagnóstico de constancia</p>
               </div>
               {/* pad 6 + 32px pill r16 = 22 */}
-              <div role="radiogroup" aria-label="Periodo" className={`inline-flex gap-1 rounded-[22px] ${INSET} p-1.5 self-start sm:self-auto`}>
-                {[
-                  { id: 'week', label: '7D' },
-                  { id: 'month', label: '30D' },
-                  { id: 'year', label: '365D' }
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    role="radio"
-                    aria-checked={period === tab.id}
-                    aria-pressed={period === tab.id}
-                    onClick={() => setPeriod(tab.id as any)}
-                    className={`pill font-mono ${RING}`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                aria-label="Periodo"
+                value={period}
+                items={[
+                  { value: 'week', label: '7D' },
+                  { value: 'month', label: '30D' },
+                  { value: 'year', label: '365D' }
+                ]}
+                onValueChange={(value) => {
+                  if (value === 'week' || value === 'month' || value === 'year') setPeriod(value);
+                }}
+                className="self-start sm:self-auto"
+              />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
@@ -1546,124 +1851,171 @@ export default function App() {
             )}
               </div>
             </div>
-          </section>
+          </Glass>
         )}
       </div>
 
-      {/* MODAL: NUEVO HÁBITO — pad 12 + 48px field r24 = 36 */}
-      {showNewHabitModal && (
-        <div className="fixed inset-0 z-[1000] grid place-items-center p-4">
-          <button aria-label="Cerrar" className="absolute inset-0 bg-black/40 dark:bg-black/60" onClick={() => setShowNewHabitModal(false)} />
-          <form
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="new-habit-title"
-            onSubmit={handleAddHabit}
-            className="relative w-full max-w-md glass glass-strong rounded-[36px] p-3 flex flex-col gap-2 animate-fadeIn"
-          >
-            <div className="flex items-center justify-between gap-2 pl-3 pt-1">
-              <div>
-                <span className={SECTION_LABEL}>Configuración</span>
-                <h3 id="new-habit-title" className="text-sm font-semibold">Nuevo hábito</h3>
-              </div>
-              <button type="button" aria-label="Cerrar" onClick={() => setShowNewHabitModal(false)} className={CLOSE_BTN}>
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      <nav
+        aria-label="Navegación principal"
+        className="fixed bottom-4 left-1/2 z-[900] -translate-x-1/2"
+      >
+        <TabBar
+          aria-label="Secciones"
+          value={view}
+          items={[
+            { value: 'hoy', label: 'Hoy', icon: <CheckCheck /> },
+            { value: 'habitos', label: 'Hábitos', icon: <Target /> },
+            { value: 'progreso', label: 'Progreso', icon: <BarChart3 /> },
+            { value: 'ajustes', label: 'Ajustes', icon: <Settings2 /> }
+          ]}
+          onValueChange={(value) => {
+            if (value === 'hoy' || value === 'habitos' || value === 'progreso' || value === 'ajustes') {
+              setView(value);
+            }
+          }}
+        />
+      </nav>
 
-            <label htmlFor="habit-title" className={`px-3 pt-2 ${METRIC_LABEL}`}>Nombre</label>
-            <input
-              id="habit-title"
-              type="text"
-              required
-              autoFocus
-              placeholder="Ej. Meditación matutina 15 min"
-              value={newHabitTitle}
-              onChange={(e) => setNewHabitTitle(e.target.value)}
-              className={INPUT}
-            />
+      <Modal
+        open={showNewHabitModal}
+        onOpenChange={setShowNewHabitModal}
+        title="Nuevo hábito"
+        size="lg"
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={() => setShowNewHabitModal(false)}>Cancelar</Button>
+            <Button
+              type="submit"
+              form="new-habit-form"
+              variant="filled"
+              tint="#6366f1"
+            >
+              Guardar
+            </Button>
+          </div>
+        }
+      >
+        <form id="new-habit-form" onSubmit={handleAddHabit} className="flex flex-col gap-2">
+          <span className={`px-3 pt-1 ${SECTION_LABEL}`}>Configuración</span>
+          <label htmlFor="habit-title" className={`px-3 pt-2 ${METRIC_LABEL}`}>Nombre</label>
+          <Input
+            id="habit-title"
+            type="text"
+            required
+            maxLength={80}
+            autoFocus
+            placeholder="Ej. Meditación matutina 15 min"
+            value={newHabitTitle}
+            onValueChange={setNewHabitTitle}
+            size="lg"
+            className="!max-w-none"
+          />
 
-            <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Categoría</span>
-            <div className="flex flex-wrap gap-1 px-1">
-              {['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'].map((cat) => (
-                <button type="button" key={cat} onClick={() => setNewHabitCategory(cat)} aria-pressed={newHabitCategory === cat} className={`pill ${RING}`}>
-                  <span className={`size-1.5 rounded-full ${CATEGORY_DOT[cat]}`} />
-                  {cat}
-                </button>
-              ))}
-            </div>
+          <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Categoría</span>
+          <div className="flex flex-wrap gap-2 px-1">
+            {['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'].map((cat) => (
+              <Button
+                type="button"
+                key={cat}
+                size="sm"
+                variant={newHabitCategory === cat ? 'filled' : 'glass'}
+                tint="#6366f1"
+                onClick={() => setNewHabitCategory(cat)}
+                aria-pressed={newHabitCategory === cat}
+                icon={<span className={`size-1.5 rounded-full ${CATEGORY_DOT[cat]}`} />}
+              >
+                {cat}
+              </Button>
+            ))}
+          </div>
 
-            <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Icono</span>
-            <div className="flex flex-wrap gap-1 px-1">
-              {Object.keys(ICON_MAP).map((iconKey) => {
-                const IconComp = ICON_MAP[iconKey];
-                return (
-                  <button
-                    type="button"
-                    key={iconKey}
-                    onClick={() => setNewHabitIcon(iconKey)}
-                    aria-pressed={newHabitIcon === iconKey}
-                    aria-label={`Icono ${iconKey}`}
-                    className="pill-btn"
-                  >
-                    <IconComp className="w-4 h-4" />
-                  </button>
-                );
-              })}
-            </div>
+          <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Icono</span>
+          <div className="flex flex-wrap gap-1 px-1">
+            {Object.keys(ICON_MAP).map((iconKey) => {
+              const IconComp = ICON_MAP[iconKey];
+              return (
+                <Button
+                  type="button"
+                  key={iconKey}
+                  onClick={() => setNewHabitIcon(iconKey)}
+                  aria-pressed={newHabitIcon === iconKey}
+                  aria-label={`Icono ${iconKey}`}
+                  icon={<IconComp className="w-4 h-4" />}
+                  size="md"
+                  variant={newHabitIcon === iconKey ? 'filled' : 'glass'}
+                  tint="#6366f1"
+                />
+              );
+            })}
+          </div>
+        </form>
+      </Modal>
 
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setShowNewHabitModal(false)} className={SECONDARY_BTN}>
-                Cancelar
-              </button>
-              <button type="submit" className={PRIMARY_BTN}>
-                Guardar
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Dialog
+        open={Boolean(deleteCandidate)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteCandidate(null);
+        }}
+        title={deleteCandidate ? `¿Eliminar “${deleteCandidate.title}”?` : '¿Eliminar hábito?'}
+        description="Se perderán sus registros asociados. Esta acción no se puede deshacer."
+        actions={
+          <>
+            <Button onClick={() => setDeleteCandidate(null)}>Cancelar</Button>
+            <Button destructive onClick={confirmDeleteHabit}>Eliminar</Button>
+          </>
+        }
+      />
 
-      {/* MODAL: ESQUEMA SQL — .panel 28/12 → grupo 16 → chip 8 */}
-      {showSupabaseModal && (
-        <div className="fixed inset-0 z-[1000] grid place-items-center p-4">
-          <button aria-label="Cerrar" className="absolute inset-0 bg-black/40 dark:bg-black/60" onClick={() => setShowSupabaseModal(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="sql-title" className="relative w-full max-w-2xl glass glass-strong panel animate-fadeIn">
-            <div className="flex items-start justify-between gap-3 mb-3 px-2 pt-1">
-              <div className="min-w-0">
-                <h3 id="sql-title" className="text-sm font-semibold flex items-center gap-2">
-                  <Database className="w-4 h-4 text-sky-900 dark:text-sky-100" />
-                  Esquema SQL para Supabase
-                </h3>
-                <p className={`text-[11px] mt-0.5 ${T3}`}>Copia y pega este script en el SQL Editor de tu proyecto</p>
-              </div>
-              <button aria-label="Cerrar" onClick={() => setShowSupabaseModal(false)} className={CLOSE_BTN}>
-                <X className="w-4 h-4" />
-              </button>
+      <Modal
+        open={showSupabaseModal}
+        onOpenChange={setShowSupabaseModal}
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Database className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+            Esquema SQL para Supabase
+          </span>
+        }
+        size="lg"
+        footer={
+          <Button onClick={() => setShowSupabaseModal(false)}>Cerrar</Button>
+        }
+      >
+        <div className="space-y-3">
+          <p className={`text-xs ${T3}`}>Copia y pega este script en el SQL Editor de tu proyecto.</p>
+          <div className={`panel-inner ${INSET} p-2 space-y-2`}>
+            <div className="flex items-center justify-between gap-2 pl-2">
+              <span className={`text-xs font-mono truncate ${T3}`}>supabase_habits_schema.sql</span>
+              <Button
+                size="sm"
+                icon={copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                onClick={() => {
+                  navigator.clipboard.writeText(SUPABASE_SCHEMA_SQL);
+                  setCopiedSql(true);
+                  setTimeout(() => setCopiedSql(false), 2000);
+                }}
+                aria-pressed={copiedSql}
+              >
+                {copiedSql ? 'Copiado' : 'Copiar SQL'}
+              </Button>
             </div>
-
-            <div className={`panel-inner ${INSET} p-2 space-y-2`}>
-              <div className="flex items-center justify-between gap-2 pl-2">
-                <span className={`text-xs font-mono truncate ${T3}`}>supabase_habits_schema.sql</span>
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(SUPABASE_SCHEMA_SQL);
-                    setCopiedSql(true);
-                    setTimeout(() => setCopiedSql(false), 2000);
-                  }}
-                  aria-pressed={copiedSql}
-                  className={`pill ${RING}`}
-                >
-                  {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-900 dark:text-emerald-100" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedSql ? 'Copiado' : 'Copiar SQL'}
-                </button>
-              </div>
-              <pre className={`panel-chip text-xs font-mono overflow-x-auto leading-relaxed max-h-72 p-3 bg-black/[0.05] dark:bg-black/[0.30] ${T2}`}>
-                {SUPABASE_SCHEMA_SQL}
-              </pre>
-            </div>
+            <pre className={`panel-chip text-xs font-mono overflow-x-auto leading-relaxed max-h-72 p-3 bg-black/[0.05] dark:bg-black/[0.30] ${T2}`}>
+              {SUPABASE_SCHEMA_SQL}
+            </pre>
           </div>
         </div>
+      </Modal>
+
+      {toast && (
+        <Glass
+          role="status"
+          aria-live="polite"
+          className={`!fixed bottom-4 left-1/2 z-[1100] -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm rounded-full px-4 py-3 text-xs font-semibold flex items-center gap-2 ${
+            toast.type === 'success' ? SIGNAL_TEXT.success : SIGNAL_TEXT.danger
+          }`}
+        >
+          {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+          <span>{toast.message}</span>
+        </Glass>
       )}
     </div>
   );

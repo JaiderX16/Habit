@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabase';
-import { Mail, Lock, Loader2, AlertCircle, CheckCircle2, Sun, Moon } from 'lucide-react';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { Mail, Lock, AlertCircle, CheckCircle2, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../lib/use-theme';
-import { T1, T3, INSET, HAIR, RING, METRIC_LABEL, PRIMARY_BTN, SECONDARY_BTN, INPUT, SIGNAL_TEXT } from '../lib/ui';
+import { T1, T3, INSET, HAIR, METRIC_LABEL, SIGNAL_TEXT } from '../lib/ui';
+import { Button, Glass, Input as GlassInput, SegmentedControl } from '../../glisse/src';
 
 interface AuthViewProps {
   onSuccess?: () => void;
@@ -19,6 +20,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const handleGoogleSignIn = async () => {
+    if (!supabase) return;
     setErrorMsg(null);
     setGoogleLoading(true);
     try {
@@ -37,6 +39,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!supabase) {
+      setErrorMsg('La autenticación no está disponible. Configura las variables de Supabase.');
+      return;
+    }
     setErrorMsg(null);
     setSuccessMsg(null);
 
@@ -99,20 +105,17 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
       <div aria-hidden className="pointer-events-none fixed -top-40 -left-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
       <div aria-hidden className="pointer-events-none fixed -bottom-40 -right-40 size-[500px] rounded-full bg-white/30 dark:bg-white/5 blur-3xl" />
 
-      {/* pad 6 + 44px button r22 = 28 (.dock) */}
-      <div className="absolute top-4 right-4 md:top-6 md:right-6 z-20 glass dock">
-        <button
+      <Glass className="!absolute top-4 right-4 md:top-6 md:right-6 z-20 rounded-full p-1.5">
+        <Button
+          icon={theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
           title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-          className="pill-btn"
-        >
-          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
-      </div>
+          className="!h-11 !w-11 !p-0"
+        />
+      </Glass>
 
-      {/* Form card: pad 12 + 48px field r24 = 36 */}
-      <div className="relative z-10 w-full max-w-sm glass glass-strong rounded-[36px] p-3 flex flex-col gap-2">
+      <Glass className="relative z-10 w-full max-w-sm rounded-[36px] p-3 flex flex-col gap-2">
         <div className="flex items-center gap-3 px-2 pt-2 pb-1">
           <span className={`size-11 shrink-0 rounded-full ${INSET} grid place-items-center`}>
             <span className="size-2.5 rounded-full bg-gradient-to-br from-sky-500 to-fuchsia-500" />
@@ -125,29 +128,27 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           </div>
         </div>
 
-        {/* pad 6 + 32px pill r16 = 22 */}
-        <div role="radiogroup" aria-label="Modo de acceso" className={`grid grid-cols-2 gap-1 rounded-[22px] ${INSET} p-1.5`}>
-          {[
-            { up: false, label: 'Iniciar sesión' },
-            { up: true, label: 'Registrarse' }
-          ].map((m) => (
-            <button
-              key={m.label}
-              type="button"
-              role="radio"
-              aria-checked={isSignUp === m.up}
-              aria-pressed={isSignUp === m.up}
-              onClick={() => {
-                setIsSignUp(m.up);
-                setErrorMsg(null);
-                setSuccessMsg(null);
-              }}
-              className={`pill w-full ${RING}`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          aria-label="Modo de acceso"
+          value={isSignUp ? 'register' : 'login'}
+          items={[
+            { value: 'login', label: 'Iniciar sesión' },
+            { value: 'register', label: 'Registrarse' }
+          ]}
+          onValueChange={(value) => {
+            setIsSignUp(value === 'register');
+            setErrorMsg(null);
+            setSuccessMsg(null);
+          }}
+          className="self-center"
+        />
+
+        {!isSupabaseConfigured && (
+          <div role="alert" className={`rounded-[24px] ${INSET} border ${HAIR} px-4 py-3 text-xs flex items-start gap-2.5 ${SIGNAL_TEXT.warn}`}>
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>Autenticación y sincronización no configuradas. Añade las variables de entorno de Supabase.</span>
+          </div>
+        )}
 
         {(errorMsg || successMsg) && (
           <div role="status" className={`rounded-[24px] ${INSET} border ${HAIR} px-4 py-3 text-xs flex items-start gap-2.5 ${errorMsg ? SIGNAL_TEXT.danger : SIGNAL_TEXT.success}`}>
@@ -156,21 +157,23 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           </div>
         )}
 
-        <button type="button" disabled={loading || googleLoading} onClick={handleGoogleSignIn} className={`${SECONDARY_BTN} w-full !normal-case !tracking-normal !text-sm !font-medium ${T1}`}>
-          {googleLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <>
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden>
-                <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z" />
-                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5.1 3.7-8.9z" />
-                <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12 0 14.5s.7 4.8 1.9 7.2l3.7-2.9c-.2-.7-.4-1.5-.4-2.3z" />
-                <path fill="#34A853" d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2-6.4-4.8L1.9 16.9C3.7 20.6 7.5 23.5 12 23.5z" />
-              </svg>
-              <span>Continuar con Google</span>
-            </>
-          )}
-        </button>
+        <Button
+          type="button"
+          disabled={!isSupabaseConfigured || loading || googleLoading}
+          loading={googleLoading}
+          onClick={handleGoogleSignIn}
+          icon={
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden>
+              <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z" />
+              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5.1 3.7-8.9z" />
+              <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12 0 14.5s.7 4.8 1.9 7.2l3.7-2.9c-.2-.7-.4-1.5-.4-2.3z" />
+              <path fill="#34A853" d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2-6.4-4.8L1.9 16.9C3.7 20.6 7.5 23.5 12 23.5z" />
+            </svg>
+          }
+          className="w-full"
+        >
+          Continuar con Google
+        </Button>
 
         <div className="flex items-center gap-3 px-3 py-1" aria-hidden>
           <span className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.14]" />
@@ -180,31 +183,45 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-2">
           <label htmlFor="auth-email" className={`px-3 ${METRIC_LABEL}`}>Correo electrónico</label>
-          <div className="relative">
-            <Mail className={`w-4 h-4 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none ${T3}`} />
-            <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" className={`${INPUT} !pl-11`} />
-          </div>
+          <GlassInput
+            id="auth-email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onValueChange={setEmail}
+            placeholder="tu@correo.com"
+            icon={<Mail />}
+            size="lg"
+            className="!max-w-none"
+          />
 
           <label htmlFor="auth-password" className={`px-3 pt-1 ${METRIC_LABEL}`}>Contraseña</label>
-          <div className="relative">
-            <Lock className={`w-4 h-4 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none ${T3}`} />
-            <input
-              id="auth-password"
-              type="password"
-              autoComplete={isSignUp ? 'new-password' : 'current-password'}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className={`${INPUT} !pl-11`}
-            />
-          </div>
+          <GlassInput
+            id="auth-password"
+            type="password"
+            autoComplete={isSignUp ? 'new-password' : 'current-password'}
+            required
+            value={password}
+            onValueChange={setPassword}
+            placeholder="••••••••"
+            icon={<Lock />}
+            size="lg"
+            className="!max-w-none"
+          />
 
-          <button type="submit" disabled={loading} className={`${PRIMARY_BTN} w-full mt-2`}>
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
-          </button>
+          <Button
+            type="submit"
+            variant="filled"
+            tint="#6366f1"
+            disabled={!isSupabaseConfigured || loading}
+            loading={loading}
+            className="w-full mt-2"
+          >
+            {isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
+          </Button>
         </form>
-      </div>
+      </Glass>
     </div>
   );
 };
