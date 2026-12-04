@@ -1015,32 +1015,6 @@ export default function App() {
       )}
 
       <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-4 md:pt-6 space-y-4 md:space-y-6">
-        {/* HEADER — pad 6 + 44px circle r22 = 28 */}
-        <Glass role="banner" className="rounded-[28px] p-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <div className="flex flex-1 lg:flex-none items-center gap-3 min-w-0 pr-2">
-            <span className={`size-11 shrink-0 rounded-full ${INSET} grid place-items-center`}>
-              <span className="size-2.5 rounded-full bg-neutral-800 dark:bg-neutral-200" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-sm font-semibold uppercase tracking-wider truncate">Habits // OS</h1>
-              <p className={`text-[11px] truncate ${T3}`}>Arquitectura de hábitos y feedback</p>
-            </div>
-          </div>
-
-          <div className="flex items-center shrink-0">
-            <Button
-              icon={<Plus className="w-4 h-4" />}
-              variant="filled"
-              tint="var(--lg-fill)"
-              onClick={openNewHabit}
-              aria-label="Nuevo hábito"
-              className="max-sm:!w-11 max-sm:!px-0"
-            >
-              <span className="hidden sm:inline">Nuevo hábito</span>
-            </Button>
-          </div>
-        </Glass>
-
         {/* GUÍA — .panel: pad 12 + inset r16 = 28 */}
         {showGeometryGuide && (
           <Glass role="region" aria-label="Guía de geometría" className="panel animate-fadeIn">
