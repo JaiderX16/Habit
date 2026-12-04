@@ -1438,9 +1438,9 @@ export default function App() {
             </div>
           </Glass>
 
-            {/* KPI — cada tarjeta es .panel (28/12) */}
+            {/* Resumen semanal integrado en la página */}
             <div className="lg:col-span-5 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-4 md:gap-6">
-          <Glass role="region" aria-label="Ritmo semanal" className="panel flex flex-col gap-3">
+          <section role="region" aria-label="Ritmo semanal" className="flex flex-col gap-3 py-2">
             <div className="flex items-start justify-between gap-2 px-2 pt-1">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
@@ -1459,17 +1459,16 @@ export default function App() {
                 <span className="font-mono tabular-nums">{analytics.week.perfectDays}</span> de 7 días al 100%
               </p>
             </div>
-            {/* .panel-inner text-only: pad 12 */}
-            <div className={`panel-inner ${INSET} p-3 mt-auto flex items-center justify-between text-xs`}>
+            <div className={`mt-auto flex items-center justify-between border-t ${HAIR} pt-3 text-xs`}>
               <span className={T3}>Estado del ciclo</span>
               <span className={`flex items-center gap-2 font-semibold ${analytics.week.overallPct >= 70 ? SIGNAL_TEXT.success : SIGNAL_TEXT.warn}`}>
                 <span className={`size-2 rounded-full ${analytics.week.overallPct >= 70 ? DOT.success : DOT.warn}`} />
                 {analytics.week.overallPct >= 70 ? 'Inercia óptima' : 'En consolidación'}
               </span>
             </div>
-          </Glass>
+          </section>
 
-          <Glass role="region" aria-label="Índice de consistencia" className="panel flex items-center justify-between gap-3">
+          <section role="region" aria-label="Índice de consistencia" className="flex items-center justify-between gap-3 py-2">
             <div className="space-y-2 px-2">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <Activity className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
@@ -1491,9 +1490,9 @@ export default function App() {
               </span>
             </div>
             <CircularProgressRing pct={analytics[period].overallPct} size={100} />
-          </Glass>
+          </section>
 
-          <Glass role="region" aria-label="Racha" className="panel flex flex-col gap-3">
+          <section role="region" aria-label="Racha" className="flex flex-col gap-3 py-2">
             <div className="flex items-center justify-between gap-2 px-2 pt-1">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <Flame className="w-4 h-4 text-amber-900 dark:text-amber-200" />
@@ -1509,14 +1508,14 @@ export default function App() {
                 Récord anual: <span className={`font-mono tabular-nums font-semibold ${T1}`}>{analytics.year.bestGlobalStreak} días</span>
               </p>
             </div>
-            <div className={`panel-inner ${INSET} p-3 mt-auto flex items-center justify-between text-xs`}>
+            <div className={`mt-auto flex items-center justify-between border-t ${HAIR} pt-3 text-xs`}>
               <span className={T3}>Cadena de disciplina</span>
               <span className={`flex items-center gap-2 font-semibold ${analytics.year.currentGlobalStreak > 0 ? SIGNAL_TEXT.warn : T2}`}>
                 <span className={`size-2 rounded-full ${analytics.year.currentGlobalStreak > 0 ? DOT.warn : DOT.idle}`} />
                 {analytics.year.currentGlobalStreak > 0 ? 'Cadena activa' : 'Lista para iniciar'}
               </span>
             </div>
-          </Glass>
+          </section>
             </div>
           </div>
         ) : (
