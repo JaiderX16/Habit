@@ -990,8 +990,7 @@ export default function App() {
     </span>
   );
   const kpi = (label: string, value: React.ReactNode, caption: string, signal?: Signal) => (
-    // .panel-inner text-only: pad 12
-    <div className={`panel-inner ${INSET} p-3`}>
+    <div className={`border-t ${HAIR} py-3`}>
       <span className={`${METRIC_LABEL} flex items-center gap-2`}>
         {signal && <span className={`size-2 rounded-full ${DOT[signal]}`} />}
         {label}
@@ -1060,12 +1059,12 @@ export default function App() {
 
         {view === 'ajustes' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-            <Glass role="region" aria-label="Cuenta" className="panel flex flex-col gap-3">
+            <section role="region" aria-label="Cuenta" className={`flex flex-col gap-3 border-b ${HAIR} pb-6`}>
               <div className="px-2 pt-1">
                 <h2 className="text-sm font-semibold">Cuenta</h2>
                 <p className={`text-xs mt-1 ${T3}`}>Sesión y perfil activo</p>
               </div>
-              <div className={`panel-inner ${INSET} p-3 flex items-center gap-3`}>
+              <div className={`flex items-center gap-3 border-t ${HAIR} pt-3`}>
                 <span className={`size-10 rounded-full grid place-items-center ${T2} bg-neutral-200/70 dark:bg-white/10`}>
                   <UserIcon className="w-4 h-4" />
                 </span>
@@ -1082,14 +1081,14 @@ export default function App() {
               >
                 Cerrar sesión
               </Button>
-            </Glass>
+            </section>
 
-            <Glass role="region" aria-label="Apariencia" className="panel flex flex-col gap-3">
+            <section role="region" aria-label="Apariencia" className={`flex flex-col gap-3 border-b ${HAIR} pb-6`}>
               <div className="px-2 pt-1">
                 <h2 className="text-sm font-semibold">Apariencia</h2>
                 <p className={`text-xs mt-1 ${T3}`}>Personaliza el aspecto de Habits</p>
               </div>
-              <div className={`panel-inner ${INSET} p-3 flex items-center justify-between gap-3`}>
+              <div className={`flex items-center justify-between gap-3 border-t ${HAIR} pt-3`}>
                 <span className="flex items-center gap-2 text-sm">
                   {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
                   Modo {theme === 'dark' ? 'oscuro' : 'claro'}
@@ -1102,7 +1101,7 @@ export default function App() {
                   {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
                 </Button>
               </div>
-              <div className={`panel-inner ${INSET} p-3 flex items-center justify-between gap-3`}>
+              <div className={`flex items-center justify-between gap-3 border-t ${HAIR} pt-3`}>
                 <div>
                   <span className="text-sm font-medium">Guía de geometría</span>
                   <p className={`text-xs mt-0.5 ${T3}`}>Mostrar la guía visual de las superficies</p>
@@ -1113,14 +1112,14 @@ export default function App() {
                   aria-label="Mostrar guía de geometría"
                 />
               </div>
-            </Glass>
+            </section>
 
-            <Glass role="region" aria-label="Sincronización" className="panel flex flex-col gap-3 lg:col-span-2">
+            <section role="region" aria-label="Sincronización" className="flex flex-col gap-3 lg:col-span-2">
               <div className="px-2 pt-1">
                 <h2 className="text-sm font-semibold">Sincronización</h2>
                 <p className={`text-xs mt-1 ${T3}`}>Estado de conexión y esquema de datos</p>
               </div>
-              <div className={`panel-inner ${INSET} p-3 flex flex-wrap items-center justify-between gap-3`}>
+              <div className={`flex flex-wrap items-center justify-between gap-3 border-t ${HAIR} pt-3`}>
                 <span className={`flex items-center gap-2 text-sm ${supabaseConnected ? SIGNAL_TEXT.success : SIGNAL_TEXT.warn}`}>
                   <span className={`size-2 rounded-full ${supabaseConnected ? DOT.success : DOT.idle}`} />
                   {isSyncing
@@ -1138,11 +1137,11 @@ export default function App() {
                   Ver esquema SQL
                 </Button>
               </div>
-            </Glass>
+            </section>
           </div>
         ) : view === 'habitos' ? (
-          <Glass role="region" aria-label="Mis hábitos" className="panel flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-2 pt-1">
+          <section role="region" aria-label="Mis hábitos" className="flex flex-col gap-3">
+            <div className={`flex flex-wrap items-center justify-between gap-3 border-b ${HAIR} pb-3`}>
               <div>
                 <h2 className="text-sm font-semibold">Mis hábitos</h2>
                 <p className={`text-xs mt-1 ${T3}`}>
@@ -1160,7 +1159,7 @@ export default function App() {
             </div>
 
             {habits.length === 0 ? (
-              <div className={`panel-inner ${INSET} p-6 text-center space-y-3`}>
+              <div className="py-8 text-center space-y-3">
                 <Target className={`w-6 h-6 mx-auto ${T2}`} />
                 <p className="text-sm font-medium">Aún no tienes hábitos</p>
                 <Button
@@ -1173,7 +1172,7 @@ export default function App() {
                 </Button>
               </div>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className={`flex flex-col divide-y ${HAIR}`}>
                 {habits.map((habit) => {
                   const IconComponent = ICON_MAP[habit.icon] || Target;
                   const isDone = Boolean(logs[todayKey]?.[habit.id]);
@@ -1182,7 +1181,7 @@ export default function App() {
                     0
                   );
                   return (
-                    <li key={habit.id} className={`panel-inner ${INSET} p-3 sm:p-4 flex flex-wrap items-center gap-3`}>
+                    <li key={habit.id} className="py-4 flex flex-wrap items-center gap-3">
                       <span className={`size-10 shrink-0 rounded-full grid place-items-center ${T2} bg-neutral-200/70 dark:bg-white/10`}>
                         <IconComponent className="w-4 h-4" />
                       </span>
@@ -1227,11 +1226,10 @@ export default function App() {
                 })}
               </ul>
             )}
-          </Glass>
+          </section>
         ) : view === 'hoy' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
-          {/* REGISTRO DIARIO — pad 12 + fila r28 = 40 */}
-          <Glass role="region" aria-label="Registro diario" className="lg:col-span-7 rounded-[40px] p-3 flex flex-col gap-2">
+          <section role="region" aria-label="Registro diario" className="lg:col-span-7 flex flex-col gap-3">
             <div className="flex items-start justify-between gap-3 px-3 pt-2 pb-1">
               <div className="min-w-0">
                 <span className={SECTION_LABEL}>Registro diario</span>
@@ -1254,8 +1252,7 @@ export default function App() {
               className="mx-3"
             />
 
-            {/* .panel-inner: pad 8 + chip r8 = 16 */}
-            <div className={`panel-inner ${INSET} p-2`}>
+            <div className="space-y-2">
               <div className="flex items-center justify-between h-8 mb-1 px-1">
                 <span className={METRIC_LABEL}>Selecciona un día</span>
                 {selectedDateKey !== todayKey && (
@@ -1289,7 +1286,7 @@ export default function App() {
             </div>
 
             {habits.length === 0 ? (
-              <div className="rounded-[28px] border-2 border-dashed border-black/[0.10] dark:border-white/[0.18] p-5 text-center space-y-3">
+              <div className="py-8 text-center space-y-3">
                 <Target className={`w-6 h-6 mx-auto ${T2}`} />
                 <div>
                   <h3 className="text-sm font-medium">Comienza tu sistema de hábitos</h3>
@@ -1301,7 +1298,7 @@ export default function App() {
                 </button>
               </div>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className={`flex flex-col divide-y ${HAIR}`}>
                 {habits.map((habit, habitIndex) => {
                   const IconComponent = ICON_MAP[habit.icon] || Target;
                   const isDone = Boolean(logs[selectedDateKey]?.[habit.id]);
@@ -1313,7 +1310,7 @@ export default function App() {
                       data-habit-id={habit.id}
                       aria-posinset={habitIndex + 1}
                       aria-setsize={habits.length}
-                      className={`rounded-[28px] p-3 sm:p-4 ${INSET} border ${HAIR} transition-opacity ${
+                      className={`py-4 transition-opacity ${
                         draggingHabitId === habit.id ? 'opacity-55' : ''
                       }`}
                     >
@@ -1436,7 +1433,7 @@ export default function App() {
                 Añadir
               </button>
             </div>
-          </Glass>
+          </section>
 
             {/* Resumen semanal integrado en la página */}
             <div className="lg:col-span-5 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-4 md:gap-6">
@@ -1519,8 +1516,7 @@ export default function App() {
             </div>
           </div>
         ) : (
-          // ANALÍTICAS — .panel: pad 12 + inset r16 = 28
-          <Glass role="region" aria-label="Rendimiento y evolución" className="panel flex flex-col gap-3">
+          <section role="region" aria-label="Rendimiento y evolución" className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2 pt-1">
               <div>
                 <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -1559,8 +1555,7 @@ export default function App() {
               ))}
             </div>
 
-            {/* FEEDBACK — .panel-inner: pad 8 + chip r8 = 16 */}
-            <div className={`panel-inner ${INSET} p-2 space-y-2`}>
+            <section className={`border-y ${HAIR} py-4 space-y-3`}>
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-2 pt-1">
                 <div className="min-w-0">
                   <span className={`${SECTION_LABEL} flex items-center gap-1.5`}>
@@ -1579,12 +1574,12 @@ export default function App() {
               <p className={`px-2 pb-1 text-xs leading-relaxed ${T3}`}>{activeFeedback.summary}</p>
 
               {activeFeedback.best && activeFeedback.weakest && habits.length > 1 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
                   {[
                     { label: 'Hábito más fuerte', Icon: Award, h: activeFeedback.best, s: 'success' as const },
                     { label: 'Requiere atención', Icon: AlertCircle, h: activeFeedback.weakest, s: 'warn' as const }
                   ].map(({ label, Icon, h, s }) => (
-                    <div key={label} className={`panel-chip bg-black/[0.04] dark:bg-black/[0.20] border ${HAIR} px-3 py-2 flex items-center justify-between gap-2`}>
+                    <div key={label} className={`border-t ${HAIR} px-2 py-3 flex items-center justify-between gap-2`}>
                       <div className="min-w-0">
                         <span className={`text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1 ${SIGNAL_TEXT[s]}`}>
                           <Icon className="w-3.5 h-3.5" /> {label}
@@ -1599,15 +1594,14 @@ export default function App() {
                   ))}
                 </div>
               )}
-            </div>
+            </section>
 
               </div>
               <div className="lg:col-span-8 flex flex-col gap-3">
             {/* VISTA SEMANA */}
             {period === 'week' && (
               <>
-                {/* .panel-inner text-only: pad 12 */}
-                <div className={`panel-inner ${INSET} p-3 space-y-3`}>
+                <section className={`border-t ${HAIR} pt-4 space-y-3`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
                     <div>
                       <h4 className="text-sm font-semibold">Evolución diaria</h4>
@@ -1697,9 +1691,9 @@ export default function App() {
                       </button>
                     ))}
                   </div>
-                </div>
+                </section>
 
-                <div className={`panel-inner ${INSET} p-3 space-y-3`}>
+                <section className={`border-t ${HAIR} pt-4 space-y-3`}>
                   <div className="flex items-center justify-between gap-2 px-1">
                     <h4 className="text-sm font-semibold">Cumplimiento por hábito</h4>
                     <span className={`text-xs ${T3}`}>Últimos 7 días</span>
@@ -1725,15 +1719,14 @@ export default function App() {
                       );
                     })}
                   </div>
-                </div>
+                </section>
               </>
             )}
 
             {/* VISTA MES */}
             {period === 'month' && (
               <>
-                {/* .panel-inner: pad 8 + chip r8 = 16 */}
-                <div className={`panel-inner ${INSET} p-2 space-y-2`}>
+                <section className={`border-t ${HAIR} pt-4 space-y-2`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-2 pt-1">
                     <div>
                       <h4 className="text-sm font-semibold">Matriz mensual</h4>
@@ -1767,7 +1760,7 @@ export default function App() {
                       );
                     })}
                   </div>
-                </div>
+                </section>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {kpi('Check-ins', <>{analytics.month.totalCompleted}<span className={`text-xs ${T3}`}>/{analytics.month.totalPossible}</span></>, 'en 30 días')}
@@ -1780,7 +1773,7 @@ export default function App() {
             {/* VISTA AÑO */}
             {period === 'year' && (
               <>
-                <div className={`panel-inner ${INSET} p-3 space-y-3`}>
+                <section className={`border-t ${HAIR} pt-4 space-y-3`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
                     <div>
                       <h4 className="text-sm font-semibold">Mapa anual de consistencia</h4>
@@ -1816,9 +1809,9 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                </div>
+                </section>
 
-                <div className={`panel-inner ${INSET} p-3 space-y-3`}>
+                <section className={`border-t ${HAIR} pt-4 space-y-3`}>
                   <div className="flex items-center justify-between gap-2 px-1">
                     <h4 className="text-sm font-semibold">Mes a mes</h4>
                     <span className={`text-xs ${T3}`}>Últimos 12 meses</span>
@@ -1834,7 +1827,7 @@ export default function App() {
                       </div>
                     ))}
                   </div>
-                </div>
+                </section>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {kpi('Total anual', analytics.year.totalCompleted, 'hábitos cumplidos')}
@@ -1845,7 +1838,7 @@ export default function App() {
             )}
               </div>
             </div>
-          </Glass>
+          </section>
         )}
       </div>
 
