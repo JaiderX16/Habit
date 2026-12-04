@@ -1853,7 +1853,7 @@ export default function App() {
       <nav
         aria-label="Navegación principal"
         className="fixed left-1/2 z-[900] -translate-x-1/2"
-        style={{ bottom: '18px' }}
+        style={{ bottom: '20px' }}
       >
         <TabBar
           className="habit-dock"
