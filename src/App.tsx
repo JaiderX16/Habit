@@ -369,7 +369,7 @@ export default function App() {
   }, [view]);
   const [analyticsHabitFilter, setAnalyticsHabitFilter] = useState('all');
 
-  const [showNewHabitModal, setShowNewHabitModal] = useState(false);
+  const [showNewHabitSheet, setShowNewHabitSheet] = useState(false);
   const [showSupabaseModal, setShowSupabaseModal] = useState(false);
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [showGeometryGuide, setShowGeometryGuide] = useState(false);
@@ -397,7 +397,7 @@ export default function App() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setDeleteCandidate(null);
-      setShowNewHabitModal(false);
+      setShowNewHabitSheet(false);
       setShowSupabaseModal(false);
       setShowGeometryGuide(false);
     };
@@ -664,7 +664,7 @@ export default function App() {
     });
 
     setNewHabitTitle('');
-    setShowNewHabitModal(false);
+    setShowNewHabitSheet(false);
     setToast({ type: 'success', message: 'Hábito creado correctamente.' });
 
     syncHabitToSupabase(newHabit, currentUser?.id).then((ok) => {
@@ -999,7 +999,7 @@ export default function App() {
       <span className={`text-xs ${T3}`}>{caption}</span>
     </div>
   );
-  const openNewHabit = () => setShowNewHabitModal(true);
+  const openNewHabit = () => setShowNewHabitSheet(true);
   const handleSignOut = async () => {
     if (supabase) await supabase.auth.signOut();
     setCurrentUser(null);
@@ -1893,80 +1893,75 @@ export default function App() {
         </div>
       </Sheet>
 
-      <Modal
-        open={showNewHabitModal}
-        onOpenChange={setShowNewHabitModal}
+      <Sheet
+        open={showNewHabitSheet}
+        onOpenChange={setShowNewHabitSheet}
         title="Nuevo hábito"
-        size="lg"
-        footer={
-          <div className="grid grid-cols-2 gap-2">
-            <Button onClick={() => setShowNewHabitModal(false)}>Cancelar</Button>
-            <Button
-              type="submit"
-              form="new-habit-form"
-              variant="filled"
-              tint="var(--lg-fill)"
-            >
-              Guardar
-            </Button>
-          </div>
-        }
+        closeButton
+        fullWidth
       >
-        <form id="new-habit-form" onSubmit={handleAddHabit} className="flex flex-col gap-2">
-          <span className={`px-3 pt-1 ${SECTION_LABEL}`}>Configuración</span>
-          <label htmlFor="habit-title" className={`px-3 pt-2 ${METRIC_LABEL}`}>Nombre</label>
-          <Input
-            id="habit-title"
-            type="text"
-            required
-            maxLength={80}
-            autoFocus
-            placeholder="Ej. Meditación matutina 15 min"
-            value={newHabitTitle}
-            onValueChange={setNewHabitTitle}
-            size="lg"
-            className="!max-w-none"
-          />
+        <div className="p-4">
+          <form onSubmit={handleAddHabit} className="flex flex-col gap-2">
+            <span className={`px-3 pt-1 ${SECTION_LABEL}`}>Configuración</span>
+            <label htmlFor="habit-title" className={`px-3 pt-2 ${METRIC_LABEL}`}>Nombre</label>
+            <Input
+              id="habit-title"
+              type="text"
+              required
+              maxLength={80}
+              autoFocus
+              placeholder="Ej. Meditación matutina 15 min"
+              value={newHabitTitle}
+              onValueChange={setNewHabitTitle}
+              size="lg"
+              className="!max-w-none"
+            />
 
-          <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Categoría</span>
-          <div className="flex flex-wrap gap-2 px-1">
-            {['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'].map((cat) => (
-              <Button
-                type="button"
-                key={cat}
-                size="sm"
-                variant={newHabitCategory === cat ? 'filled' : 'glass'}
-                tint="var(--lg-fill)"
-                onClick={() => setNewHabitCategory(cat)}
-                aria-pressed={newHabitCategory === cat}
-                icon={<span className={`size-1.5 rounded-full ${CATEGORY_DOT[cat]}`} />}
-              >
-                {cat}
-              </Button>
-            ))}
-          </div>
-
-          <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Icono</span>
-          <div className="flex flex-wrap gap-1 px-1">
-            {Object.keys(ICON_MAP).map((iconKey) => {
-              const IconComp = ICON_MAP[iconKey];
-              return (
+            <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Categoría</span>
+            <div className="flex flex-wrap gap-2 px-1">
+              {['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'].map((cat) => (
                 <Button
                   type="button"
-                  key={iconKey}
-                  onClick={() => setNewHabitIcon(iconKey)}
-                  aria-pressed={newHabitIcon === iconKey}
-                  aria-label={`Icono ${iconKey}`}
-                  icon={<IconComp className="w-4 h-4" />}
-                  size="md"
-                  variant={newHabitIcon === iconKey ? 'filled' : 'glass'}
+                  key={cat}
+                  size="sm"
+                  variant={newHabitCategory === cat ? 'filled' : 'glass'}
                   tint="var(--lg-fill)"
-                />
-              );
-            })}
-          </div>
-        </form>
-      </Modal>
+                  onClick={() => setNewHabitCategory(cat)}
+                  aria-pressed={newHabitCategory === cat}
+                  icon={<span className={`size-1.5 rounded-full ${CATEGORY_DOT[cat]}`} />}
+                >
+                  {cat}
+                </Button>
+              ))}
+            </div>
+
+            <span className={`px-3 pt-2 ${METRIC_LABEL}`}>Icono</span>
+            <div className="flex flex-wrap gap-1 px-1">
+              {Object.keys(ICON_MAP).map((iconKey) => {
+                const IconComp = ICON_MAP[iconKey];
+                return (
+                  <Button
+                    type="button"
+                    key={iconKey}
+                    onClick={() => setNewHabitIcon(iconKey)}
+                    aria-pressed={newHabitIcon === iconKey}
+                    aria-label={`Icono ${iconKey}`}
+                    icon={<IconComp className="w-4 h-4" />}
+                    size="md"
+                    variant={newHabitIcon === iconKey ? 'filled' : 'glass'}
+                    tint="var(--lg-fill)"
+                  />
+                );
+              })}
+            </div>
+
+            <div className={`grid grid-cols-2 gap-2 border-t ${HAIR} pt-3 mt-2`}>
+              <Button type="button" onClick={() => setShowNewHabitSheet(false)}>Cancelar</Button>
+              <Button type="submit" variant="filled" tint="var(--lg-fill)">Guardar</Button>
+            </div>
+          </form>
+        </div>
+      </Sheet>
 
       <Dialog
         open={Boolean(deleteCandidate)}
