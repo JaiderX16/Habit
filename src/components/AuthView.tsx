@@ -134,7 +134,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
       return (
         <div role="alert" className={`rounded-2xl ${INSET} border ${HAIR} px-4 py-3 text-xs flex items-start gap-2.5 ${SIGNAL_TEXT.warn}`}>
           <AlertCircle className="size-4 shrink-0" />
-          <span>Autenticación no configurada. Añade las variables de entorno de Supabase.</span>
+          <span>
+            Faltan VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY. Usa .env.local en desarrollo y configúralas en Vercel para producción.
+          </span>
         </div>
       );
     }
@@ -269,18 +271,18 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
       >
         {showEmailForm ? (
           <div className="mx-auto flex w-full max-w-sm flex-1 flex-col pt-5">
-            <button
+            <Button
               type="button"
               onClick={() => {
                 setShowEmailForm(false);
                 setErrorMsg(null);
                 setSuccessMsg(null);
               }}
-              className={`mb-7 inline-flex min-h-11 w-fit items-center gap-2 rounded-full px-3 text-sm font-medium ${T3} hover:text-neutral-950 dark:hover:text-white ${RING}`}
+              icon={<ArrowLeft className="size-4" />}
+              className={`mb-7 !h-11 !w-fit !rounded-full !border-transparent !bg-transparent !px-3 !text-sm !font-medium !text-neutral-600 dark:!text-neutral-300 hover:!text-neutral-950 dark:hover:!text-white ${RING}`}
             >
-              <ArrowLeft className="size-4" />
               Volver
-            </button>
+            </Button>
             <div className="mb-6">
               <h1 id="mobile-auth-title" className="text-3xl font-semibold tracking-tight">
                 {isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
@@ -330,13 +332,16 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 className="!max-w-none"
               />
 
-              <button
+              <Button
                 type="submit"
+                variant="filled"
+                tint="var(--lg-fill)"
                 disabled={!isSupabaseConfigured || loading}
-                className={`mt-4 inline-flex h-14 w-full items-center justify-center rounded-2xl bg-neutral-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-40 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white ${RING}`}
+                loading={loading}
+                className={`mt-4 !h-14 !w-full !rounded-2xl ${RING}`}
               >
-                {loading ? 'Un momento…' : isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
-              </button>
+                {isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
+              </Button>
             </form>
           </div>
         ) : (
@@ -353,32 +358,39 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
             </div>
 
             <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
-              <button
+              <Button
                 type="button"
+                variant="filled"
+                tint="#ffffff"
+                icon={<Apple className="size-5 fill-current" />}
                 disabled={!isSupabaseConfigured || loading || appleLoading || googleLoading}
+                loading={appleLoading}
                 onClick={handleAppleSignIn}
-                className={`inline-flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-neutral-200 bg-white px-3 text-[13px] font-semibold text-neutral-950 shadow-sm shadow-black/5 transition-colors hover:bg-neutral-200 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-40 ${RING}`}
+                className={`!h-14 !w-full !whitespace-nowrap !rounded-2xl !text-[13px] !text-neutral-950 ${RING}`}
               >
-                <Apple className="size-5 fill-current" />
-                {appleLoading ? 'Conectando…' : 'Continuar con Apple'}
-              </button>
-              <button
+                Continuar con Apple
+              </Button>
+              <Button
                 type="button"
+                variant="filled"
+                tint="#e4e4e7"
+                icon={<GoogleMark />}
                 disabled={!isSupabaseConfigured || loading || appleLoading || googleLoading}
+                loading={googleLoading}
                 onClick={handleGoogleSignIn}
-                className={`inline-flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-neutral-200 bg-white px-3 text-[13px] font-semibold text-neutral-950 shadow-sm shadow-black/5 transition-colors hover:bg-neutral-200 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-40 ${RING}`}
+                className={`!h-14 !w-full !whitespace-nowrap !rounded-2xl !text-[13px] !text-neutral-950 ${RING}`}
               >
-                <GoogleMark />
-                {googleLoading ? 'Conectando…' : 'Continuar con Google'}
-              </button>
-              <button
+                Continuar con Google
+              </Button>
+              <Button
                 type="button"
+                variant="glass"
+                icon={<Mail className="size-5" />}
                 onClick={() => setShowEmailForm(true)}
-                className={`inline-flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-neutral-300 bg-transparent px-3 text-[13px] font-medium text-neutral-800 transition-colors hover:bg-neutral-200/60 active:scale-[0.99] dark:border-white/20 dark:text-neutral-100 dark:hover:bg-white/10 ${RING}`}
+                className={`!h-14 !w-full !whitespace-nowrap !rounded-2xl !text-[13px] ${RING}`}
               >
-                <Mail className="size-5" />
                 Continuar con correo
-              </button>
+              </Button>
               {renderNotice()}
             </div>
           </>

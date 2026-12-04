@@ -4,7 +4,9 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.warn('Supabase: faltan VITE_SUPABASE_URL y/o VITE_SUPABASE_ANON_KEY en .env. Las funciones de sincronización no estarán disponibles hasta configurarlas.');
+  console.warn(
+    'Supabase: faltan VITE_SUPABASE_URL y/o VITE_SUPABASE_ANON_KEY. En desarrollo usa .env.local; en Vercel configura ambas variables y vuelve a desplegar.'
+  );
 }
 
 export const supabase =
