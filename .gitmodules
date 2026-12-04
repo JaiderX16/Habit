@@ -1,0 +1,3 @@
+[submodule "glisse"]
+	path = glisse
+	url = https://github.com/0kzh/glisse.git
