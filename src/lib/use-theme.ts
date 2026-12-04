@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 export type Theme = 'light' | 'dark';
 
 const STORAGE_KEY = 'memoria-theme';
-const THEME_COLOR: Record<Theme, string> = { light: '#eef0ff', dark: '#101323' };
+const THEME_COLOR: Record<Theme, string> = { light: '#f4f4f5', dark: '#09090b' };
 
 function readTheme(): Theme {
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';

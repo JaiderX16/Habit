@@ -141,12 +141,12 @@ const ICON_MAP: Record<string, any> = {
 
 // Categoría = punto de señal + palabra (nunca relleno).
 const CATEGORY_DOT: Record<string, string> = {
-  'Salud Física': 'bg-emerald-700 dark:bg-emerald-300',
-  Mente: 'bg-indigo-700 dark:bg-indigo-300',
-  Enfoque: 'bg-sky-700 dark:bg-sky-300',
-  Vitalidad: 'bg-amber-800 dark:bg-amber-300',
-  Descanso: 'bg-fuchsia-700 dark:bg-fuchsia-300',
-  General: 'bg-cyan-700 dark:bg-cyan-300'
+  'Salud Física': 'bg-neutral-900 dark:bg-neutral-100',
+  Mente: 'bg-neutral-700 dark:bg-neutral-300',
+  Enfoque: 'bg-neutral-600 dark:bg-neutral-400',
+  Vitalidad: 'bg-neutral-500 dark:bg-neutral-500',
+  Descanso: 'bg-neutral-400 dark:bg-neutral-600',
+  General: 'bg-neutral-300 dark:bg-neutral-700'
 };
 
 // ============================================================================
@@ -218,7 +218,7 @@ function CircularProgressRing({ pct, size = 104, strokeWidth = 6 }: { pct: numbe
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
           fill="transparent"
-          className="text-sky-700 dark:text-sky-300 transition-all duration-700 ease-out"
+          className="text-neutral-700 dark:text-neutral-300 transition-all duration-700 ease-out"
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -1019,7 +1019,7 @@ export default function App() {
         <Glass role="banner" className="rounded-[28px] p-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <div className="flex flex-1 lg:flex-none items-center gap-3 min-w-0 pr-2">
             <span className={`size-11 shrink-0 rounded-full ${INSET} grid place-items-center`}>
-              <span className="size-2.5 rounded-full bg-gradient-to-br from-sky-500 to-fuchsia-500" />
+              <span className="size-2.5 rounded-full bg-neutral-800 dark:bg-neutral-200" />
             </span>
             <div className="min-w-0">
               <h1 className="text-sm font-semibold uppercase tracking-wider truncate">Habits // OS</h1>
@@ -1031,7 +1031,7 @@ export default function App() {
             <Button
               icon={<Plus className="w-4 h-4" />}
               variant="filled"
-              tint="#6366f1"
+              tint="var(--lg-fill)"
               onClick={openNewHabit}
               aria-label="Nuevo hábito"
               className="max-sm:!w-11 max-sm:!px-0"
@@ -1046,7 +1046,7 @@ export default function App() {
           <Glass role="region" aria-label="Guía de geometría" className="panel animate-fadeIn">
             <div className="flex items-center justify-between gap-3 mb-2 pl-2">
               <span className="text-sm font-semibold flex items-center gap-2 flex-wrap">
-                <Info className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                <Info className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                 Regla concéntrica
                 <span className={BADGE}>outer = inner + padding</span>
               </span>
@@ -1071,7 +1071,7 @@ export default function App() {
                 <p className={`text-xs mt-1 ${T3}`}>Sesión y perfil activo</p>
               </div>
               <div className={`panel-inner ${INSET} p-3 flex items-center gap-3`}>
-                <span className={`size-10 rounded-full grid place-items-center ${T2} bg-indigo-200/70 dark:bg-indigo-300/15`}>
+                <span className={`size-10 rounded-full grid place-items-center ${T2} bg-neutral-200/70 dark:bg-white/10`}>
                   <UserIcon className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
@@ -1157,7 +1157,7 @@ export default function App() {
               <Button
                 icon={<Plus className="w-4 h-4" />}
                 variant="filled"
-                tint="#6366f1"
+                tint="var(--lg-fill)"
                 onClick={openNewHabit}
               >
                 Nuevo hábito
@@ -1171,7 +1171,7 @@ export default function App() {
                 <Button
                   icon={<Plus className="w-4 h-4" />}
                   variant="filled"
-                  tint="#6366f1"
+                  tint="var(--lg-fill)"
                   onClick={openNewHabit}
                 >
                   Crear mi primer hábito
@@ -1188,7 +1188,7 @@ export default function App() {
                   );
                   return (
                     <li key={habit.id} className={`panel-inner ${INSET} p-3 sm:p-4 flex flex-wrap items-center gap-3`}>
-                      <span className={`size-10 shrink-0 rounded-full grid place-items-center ${T2} bg-indigo-200/70 dark:bg-indigo-300/15`}>
+                      <span className={`size-10 shrink-0 rounded-full grid place-items-center ${T2} bg-neutral-200/70 dark:bg-white/10`}>
                         <IconComponent className="w-4 h-4" />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -1214,7 +1214,7 @@ export default function App() {
                       <Button
                         icon={<Check className="w-4 h-4" />}
                         variant={isDone ? 'filled' : 'glass'}
-                        tint="#34c759"
+                        tint="var(--lg-fill)"
                         onClick={() => toggleHabit(habit.id, todayKey)}
                         aria-pressed={isDone}
                         aria-label={isDone ? `Desmarcar ${habit.title} hoy` : `Marcar ${habit.title} como hecho hoy`}
@@ -1448,7 +1448,7 @@ export default function App() {
           <Glass role="region" aria-label="Ritmo semanal" className="panel flex flex-col gap-3">
             <div className="flex items-start justify-between gap-2 px-2 pt-1">
               <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                <Calendar className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                 Ritmo semanal
               </h2>
               {deltaBadge}
@@ -1477,7 +1477,7 @@ export default function App() {
           <Glass role="region" aria-label="Índice de consistencia" className="panel flex items-center justify-between gap-3">
             <div className="space-y-2 px-2">
               <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                <Activity className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                 Consistencia
               </h2>
               <div>
@@ -1530,7 +1530,7 @@ export default function App() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2 pt-1">
               <div>
                 <h2 className="text-sm font-semibold flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+                  <BarChart3 className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
                   Rendimiento y evolución
                 </h2>
                 <p className={`text-[11px] mt-0.5 ${T3}`}>Diagnóstico de constancia</p>
@@ -1570,7 +1570,7 @@ export default function App() {
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-2 pt-1">
                 <div className="min-w-0">
                   <span className={`${SECTION_LABEL} flex items-center gap-1.5`}>
-                    <Sparkles className="w-3.5 h-3.5 text-sky-900 dark:text-sky-100" />
+                    <Sparkles className="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300" />
                     Feedback · últimos {periodDays}
                   </span>
                   <h3 className="text-sm font-semibold mt-1">{activeFeedback.headline}</h3>
@@ -1649,12 +1649,12 @@ export default function App() {
                           stroke="currentColor"
                           strokeDasharray="2 3"
                           strokeWidth="1"
-                          className={p.key === selectedDateKey ? 'text-sky-700/50 dark:text-sky-300/50' : 'text-black/[0.05] dark:text-white/[0.08]'}
+                          className={p.key === selectedDateKey ? 'text-neutral-700/50 dark:text-neutral-300/50' : 'text-black/[0.05] dark:text-white/[0.08]'}
                         />
                       ))}
 
                       {weekSpline.pathD && (
-                        <path d={weekSpline.pathD} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-sky-700 dark:text-sky-300" />
+                        <path d={weekSpline.pathD} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-neutral-700 dark:text-neutral-300" />
                       )}
 
                       {weekSpline.points.map((p: any) => {
@@ -1888,7 +1888,7 @@ export default function App() {
               type="submit"
               form="new-habit-form"
               variant="filled"
-              tint="#6366f1"
+              tint="var(--lg-fill)"
             >
               Guardar
             </Button>
@@ -1919,7 +1919,7 @@ export default function App() {
                 key={cat}
                 size="sm"
                 variant={newHabitCategory === cat ? 'filled' : 'glass'}
-                tint="#6366f1"
+                tint="var(--lg-fill)"
                 onClick={() => setNewHabitCategory(cat)}
                 aria-pressed={newHabitCategory === cat}
                 icon={<span className={`size-1.5 rounded-full ${CATEGORY_DOT[cat]}`} />}
@@ -1943,7 +1943,7 @@ export default function App() {
                   icon={<IconComp className="w-4 h-4" />}
                   size="md"
                   variant={newHabitIcon === iconKey ? 'filled' : 'glass'}
-                  tint="#6366f1"
+                  tint="var(--lg-fill)"
                 />
               );
             })}
@@ -1971,7 +1971,7 @@ export default function App() {
         onOpenChange={setShowSupabaseModal}
         title={
           <span className="inline-flex items-center gap-2">
-            <Database className="w-4 h-4 text-sky-900 dark:text-sky-100" />
+            <Database className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
             Esquema SQL para Supabase
           </span>
         }

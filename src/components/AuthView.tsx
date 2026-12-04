@@ -118,7 +118,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
       <Glass className="relative z-10 w-full max-w-sm rounded-[36px] p-3 flex flex-col gap-2">
         <div className="flex items-center gap-3 px-2 pt-2 pb-1">
           <span className={`size-11 shrink-0 rounded-full ${INSET} grid place-items-center`}>
-            <span className="size-2.5 rounded-full bg-gradient-to-br from-sky-500 to-fuchsia-500" />
+            <span className="size-2.5 rounded-full bg-neutral-800 dark:bg-neutral-200" />
           </span>
           <div className="min-w-0">
             <h1 className="text-sm font-semibold uppercase tracking-wider">Habits // OS</h1>
@@ -213,7 +213,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           <Button
             type="submit"
             variant="filled"
-            tint="#6366f1"
+            tint="var(--lg-fill)"
             disabled={!isSupabaseConfigured || loading}
             loading={loading}
             className="w-full mt-2"
