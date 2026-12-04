@@ -1000,17 +1000,9 @@ export default function App() {
     return <AuthView onSuccess={() => {}} />;
   }
 
-  const periodDays = period === 'week' ? '7 días' : period === 'month' ? '30 días' : '365 días';
   const deltaUp = analytics.week.delta >= 0;
   const deltaText = `${deltaUp ? '+' : ''}${analytics.week.delta}% vs. anterior`;
   const isToday = selectedDateKey === todayKey;
-  const todayLabel = last7Days[6].fullLabel;
-  const eyebrow = {
-    hoy: isToday ? todayLabel : selectedDayInfo.fullLabel,
-    habitos: `${habits.length} ${habits.length === 1 ? 'activo' : 'activos'}`,
-    progreso: `Últimos ${periodDays}`,
-    ajustes: currentUser.email ?? 'Cuenta'
-  }[view];
   const openNewHabit = () => setShowNewHabitSheet(true);
   const handleSignOut = async () => {
     if (supabase) await supabase.auth.signOut();
@@ -1070,7 +1062,6 @@ export default function App() {
       >
         <header className="flex items-end justify-between gap-3 px-1 pt-3">
           <div className="min-w-0">
-            <p className="truncate text-footnote font-semibold uppercase text-label-2">{eyebrow}</p>
             <h1 className="text-large-title">{VIEW_TITLES[view]}</h1>
           </div>
           <div className="flex shrink-0 gap-2 pb-0.5">
