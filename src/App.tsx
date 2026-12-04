@@ -42,7 +42,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase';
 import type { Habit, Logs, Signal } from './utils/types';
 import { AuthView } from './components/AuthView';
 import { useTheme } from './lib/use-theme';
-import { Button, Dialog, Glass, Input, Modal, Progress, SegmentedControl, Switch, TabBar } from '../glisse/src';
+import { Button, Dialog, Glass, Input, Modal, Progress, SegmentedControl, Sheet, Switch, TabBar } from '../glisse/src';
 import {
   T1, T2, T3, INSET, HAIR, HOVER, PRESSED, RING, SECTION_LABEL, METRIC_LABEL,
   PRIMARY_BTN, SECONDARY_BTN, INPUT, BADGE, STATUS_BADGE, DOT, SIGNAL_TEXT, CLOSE_BTN
@@ -50,6 +50,12 @@ import {
 
 // 100% → éxito, ≥60 → ok, >0 → aviso, 0 → idle
 const statusOf = (pct: number): Signal => (pct === 100 ? 'success' : pct >= 60 ? 'ok' : pct > 0 ? 'warn' : 'idle');
+const VIEW_TITLES = {
+  hoy: 'Hoy',
+  habitos: 'Hábitos',
+  progreso: 'Progreso',
+  ajustes: 'Ajustes'
+} as const;
 // Intensidad monocroma para mapas de calor (sin rellenos de acento).
 const heat = (pct: number) =>
   pct === 0
@@ -365,6 +371,7 @@ export default function App() {
 
   const [showNewHabitModal, setShowNewHabitModal] = useState(false);
   const [showSupabaseModal, setShowSupabaseModal] = useState(false);
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [showGeometryGuide, setShowGeometryGuide] = useState(false);
   const [newHabitTitle, setNewHabitTitle] = useState('');
   const [newHabitCategory, setNewHabitCategory] = useState('Enfoque');
@@ -1015,6 +1022,20 @@ export default function App() {
       )}
 
       <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-4 md:pt-6 space-y-4 md:space-y-6">
+        <header className="flex items-center justify-between gap-4">
+          <h1 className="text-3xl font-semibold tracking-tight">{VIEW_TITLES[view]}</h1>
+          <Button
+            type="button"
+            variant="glass"
+            icon={<UserIcon className="w-4 h-4" />}
+            aria-label="Abrir cuenta"
+            aria-haspopup="dialog"
+            aria-expanded={accountSheetOpen}
+            onClick={() => setAccountSheetOpen(true)}
+            className="!size-11 !rounded-full"
+          />
+        </header>
+
         {/* GUÍA — .panel: pad 12 + inset r16 = 28 */}
         {showGeometryGuide && (
           <Glass role="region" aria-label="Guía de geometría" className="panel animate-fadeIn">
@@ -1851,6 +1872,34 @@ export default function App() {
           }}
         />
       </nav>
+
+      <Sheet
+        open={accountSheetOpen}
+        onOpenChange={setAccountSheetOpen}
+        title="Cuenta"
+        closeButton
+        fullWidth
+      >
+        <div className="flex flex-col gap-4 p-4">
+          <div className={`panel-inner ${INSET} p-4 flex items-center gap-3`}>
+            <span className={`size-11 shrink-0 rounded-full grid place-items-center ${T2} bg-neutral-200/70 dark:bg-white/10`}>
+              <UserIcon className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <span className={METRIC_LABEL}>Sesión activa</span>
+              <p className={`text-sm truncate ${T1}`}>{currentUser.email}</p>
+            </div>
+          </div>
+          <Button
+            icon={<LogOut className="w-4 h-4" />}
+            destructive
+            onClick={handleSignOut}
+            className="w-full"
+          >
+            Cerrar sesión
+          </Button>
+        </div>
+      </Sheet>
 
       <Modal
         open={showNewHabitModal}
