@@ -1579,7 +1579,7 @@ export default function App() {
       <nav
         aria-label="Navegación principal"
         className="fixed left-1/2 z-[900] -translate-x-1/2"
-        style={{ bottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}
+        style={{ bottom: '22px' }}
       >
         <TabBar
           aria-label="Secciones"
