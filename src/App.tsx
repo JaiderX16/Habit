@@ -244,7 +244,10 @@ function CheckCircle({ done, label, onClick }: { done: boolean; label: string; o
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={(event) => {
+        event.stopPropagation(); // la fila también marca; evita doble toggle
+        onClick();
+      }}
       aria-pressed={done}
       aria-label={label}
       className="-m-2 grid size-11 shrink-0 place-items-center rounded-full transition-transform active:scale-90"
@@ -1206,23 +1209,15 @@ export default function App() {
                         data-habit-id={habit.id}
                         aria-posinset={habitIndex + 1}
                         aria-setsize={habits.length}
-                        className={`ios-row transition-opacity ${draggingHabitId === habit.id ? 'opacity-50' : ''}`}
+                        onClick={() => toggleHabit(habit.id, selectedDateKey)}
+                        className={`ios-row cursor-pointer transition-opacity ${draggingHabitId === habit.id ? 'opacity-50' : ''}`}
                       >
-                        <CheckCircle
-                          done={isDone}
-                          label={isDone ? `Desmarcar ${habit.title}` : `Marcar ${habit.title} como hecho`}
-                          onClick={() => toggleHabit(habit.id, selectedDateKey)}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className={`truncate transition-colors ${isDone ? 'text-label-2' : ''}`}>{habit.title}</p>
-                          {habitMeta(habit, null)}
-                        </div>
                         <button
                           type="button"
                           aria-label={`Reordenar ${habit.title}. Usa las flechas arriba y abajo para moverlo`}
                           aria-keyshortcuts="ArrowUp ArrowDown"
                           title="Arrastra para reordenar"
-                          className="-my-2 grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-full text-label-3 active:cursor-grabbing"
+                          className="-my-2 -ml-3 grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-full text-label-3 active:cursor-grabbing"
                           onPointerDown={(event) => {
                             if (!event.isPrimary) return;
                             draggedHabitId.current = habit.id;
@@ -1240,6 +1235,7 @@ export default function App() {
                             const bounds = targetCard.getBoundingClientRect();
                             reorderHabit(sourceId, targetId, event.clientY > bounds.top + bounds.height / 2);
                           }}
+                          onClick={(event) => event.stopPropagation()}
                           onPointerUp={finishHabitDrag}
                           onPointerCancel={finishHabitDrag}
                           onKeyDown={(event) => {
@@ -1253,6 +1249,15 @@ export default function App() {
                         >
                           <GripVertical className="size-5" aria-hidden />
                         </button>
+                        <div className="min-w-0 flex-1">
+                          <p className={`truncate transition-colors ${isDone ? 'text-label-2' : ''}`}>{habit.title}</p>
+                          {habitMeta(habit, null)}
+                        </div>
+                        <CheckCircle
+                          done={isDone}
+                          label={isDone ? `Desmarcar ${habit.title}` : `Marcar ${habit.title} como hecho`}
+                          onClick={() => toggleHabit(habit.id, selectedDateKey)}
+                        />
                       </li>
                     );
                   })}
