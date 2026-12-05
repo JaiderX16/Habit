@@ -21,7 +21,6 @@ import {
   CheckCircle2,
   User as UserIcon,
   Moon,
-  Settings2,
   Zap,
   CheckCheck,
   GripVertical,
@@ -29,7 +28,8 @@ import {
   Cloud,
   Compass,
   Crown,
-  Pencil
+  Pencil,
+  ListTodo
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import type { Habit, Logs, Signal } from './utils/types';
@@ -37,6 +37,10 @@ import { AuthView } from './components/AuthView';
 import { useTheme } from './lib/use-theme';
 import { usePro } from './lib/pro';
 import { ProView } from './components/ProView';
+import { CheckCircle, Section, Tiles } from './components/ios';
+import { TasksView } from './components/TasksView';
+import { useTasks } from './lib/tasks';
+import { usePomodoro } from './lib/pomodoro';
 import { Button, Dialog, Glass, Input, Menu, Modal, Progress, SegmentedControl, Sheet, Spinner, Switch, TabBar } from '../glisse/src';
 
 // 100% → éxito, ≥60 → ok, >0 → aviso, 0 → idle
@@ -45,6 +49,7 @@ const DOT: Record<Signal, string> = { success: 'bg-green', ok: 'bg-accent', warn
 const VIEW_TITLES = {
   hoy: 'Hoy',
   habitos: 'Hábitos',
+  tareas: 'Tareas',
   progreso: 'Progreso',
   filosofia: 'Filosofía',
   ajustes: 'Ajustes'
@@ -213,53 +218,15 @@ function CircularProgressRing({ pct, size = 64, strokeWidth = 7 }: { pct: number
   );
 }
 
-// Sección de lista agrupada: encabezado, tarjeta y nota al pie.
-function Section({ title, footer, children, className = '' }: { title?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode; className?: string }) {
+function HeatLegend() {
   return (
-    <section className={className}>
-      {title && <h2 className="ios-section-header">{title}</h2>}
-      <div className="ios-group">{children}</div>
-      {footer && <p className="ios-section-footer">{footer}</p>}
-    </section>
-  );
-}
-
-// Métricas en columnas, como los resúmenes de Salud/Fitness.
-function Tiles({ items }: { items: { label: string; value: React.ReactNode; note: React.ReactNode; noteClass?: string }[] }) {
-  return (
-    <div className="grid grid-cols-3 divide-x divide-separator">
-      {items.map(({ label, value, note, noteClass = 'text-label-2' }) => (
-        <div key={label} className="flex min-w-0 flex-col gap-0.5 px-4 py-3.5">
-          <span className="truncate text-footnote text-label-2">{label}</span>
-          <span className="text-title-2 tabular-nums">{value}</span>
-          <span className={`truncate text-caption ${noteClass}`}>{note}</span>
-        </div>
+    <span className="flex items-center gap-1.5" aria-hidden>
+      Menos
+      {[0, 30, 60, 100].map((p) => (
+        <span key={p} className={`size-3 rounded-[4px] ${heat(p)}`} />
       ))}
-    </div>
-  );
-}
-
-// Círculo de completado (estilo Recordatorios): 28pt visibles, 44pt táctiles.
-function CheckCircle({ done, label, onClick }: { done: boolean; label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={(event) => {
-        event.stopPropagation(); // la fila también marca; evita doble toggle
-        onClick();
-      }}
-      aria-pressed={done}
-      aria-label={label}
-      className="-m-2 grid size-11 shrink-0 place-items-center rounded-full transition-transform active:scale-90"
-    >
-      <span
-        className={`grid size-7 place-items-center rounded-full transition-colors ${
-          done ? 'bg-accent text-white' : 'border-2 border-label-3'
-        }`}
-      >
-        {done && <Check className="size-4" strokeWidth={3} />}
-      </span>
-    </button>
+      Más
+    </span>
   );
 }
 
@@ -430,7 +397,6 @@ export default function App() {
 
   const [showNewHabitSheet, setShowNewHabitSheet] = useState(false);
   const [showSupabaseModal, setShowSupabaseModal] = useState(false);
-  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [newHabitTitle, setNewHabitTitle] = useState('');
   const [newHabitCategory, setNewHabitCategory] = useState('Enfoque');
   const [newHabitIcon, setNewHabitIcon] = useState('Target');
@@ -448,6 +414,11 @@ export default function App() {
   const draggedHabitId = useRef<string | null>(null);
 
   const pro = usePro(currentUser?.id);
+  const [tasks, setTasks] = useTasks(currentUser?.id);
+  const pomodoro = usePomodoro(currentUser?.id, (taskId) => {
+    setToast({ type: 'success', message: '¡Sesión de enfoque completada!' });
+    if (taskId) setTasks((ts) => ts.map((t) => (t.id === taskId ? { ...t, pomodoros: t.pomodoros + 1 } : t)));
+  });
   const [awaitingPro, setAwaitingPro] = useState(false);
 
   // Vuelta desde Mercado Pago: limpia la URL y espera al webhook unos segundos.
@@ -961,6 +932,24 @@ export default function App() {
     };
   }, [selectedDateKey, last30Days, last365Days, logs, habits]);
 
+  // Mapa anual tipo GitHub: columnas = semanas de lunes a domingo; etiqueta de mes donde cambia.
+  const yearWeeks = useMemo(() => {
+    const series = analytics.year.dailySeries;
+    const lead = series.length ? (series[0].date.getDay() + 6) % 7 : 0;
+    const cells: ((typeof series)[number] | null)[] = [...Array(lead).fill(null), ...series];
+    const weeks: { days: typeof cells; label: string }[] = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      const days = cells.slice(i, i + 7);
+      const first = days.find(Boolean)!;
+      const prev = weeks.length ? weeks[weeks.length - 1].days.find(Boolean)! : null;
+      weeks.push({ days, label: !prev || prev.date.getMonth() !== first.date.getMonth() ? first.monthShort : '' });
+    }
+    // La primera etiqueta choca con la siguiente si el mes empieza a menos de 3 semanas.
+    const next = weeks.findIndex((w, i) => i > 0 && w.label);
+    if (next > 0 && next < 3) weeks[0].label = '';
+    return weeks;
+  }, [analytics.year.dailySeries]);
+
   // Curva Spline pura sin relleno de área
   const weekSpline = useMemo(() => {
     const series = analytics.week.dailySeries;
@@ -1135,10 +1124,9 @@ export default function App() {
               size="lg"
               style={BUTTON_48}
               icon={<UserIcon />}
-              aria-label="Abrir cuenta"
-              aria-haspopup="dialog"
-              aria-expanded={accountSheetOpen}
-              onClick={() => setAccountSheetOpen(true)}
+              aria-label="Ajustes y cuenta"
+              aria-pressed={view === 'ajustes'}
+              onClick={() => setView('ajustes')}
             />
           </div>
         </header>
@@ -1491,15 +1479,7 @@ export default function App() {
               <>
                 <Section
                   title="Últimos 30 días"
-                  footer={
-                    <span className="flex items-center gap-1.5" aria-hidden>
-                      Menos
-                      {[0, 30, 60, 100].map((p) => (
-                        <span key={p} className={`size-3 rounded-[4px] ${heat(p)}`} />
-                      ))}
-                      Más
-                    </span>
-                  }
+                  footer={<HeatLegend />}
                 >
                   <div className="grid grid-cols-6 gap-1.5 p-3 sm:grid-cols-10">
                     {analytics.month.dailySeries.map((day, i) => {
@@ -1550,25 +1530,54 @@ export default function App() {
                   }
                 >
                   {/* rtl: el scroll arranca en los días más recientes */}
-                  <div dir="rtl" className="no-scrollbar overflow-x-auto p-3">
-                    <div dir="ltr" className="grid min-w-[640px] grid-flow-col grid-rows-7 gap-[3px]">
-                      {analytics.year.dailySeries.map((day) => (
-                        <button
-                          key={day.key}
-                          type="button"
-                          onClick={() => {
-                            setSelectedDateKey(day.key);
-                            setHoveredDayInfo(day);
-                          }}
-                          onMouseEnter={() => setHoveredDayInfo(day)}
-                          onMouseLeave={() => setHoveredDayInfo(null)}
-                          aria-label={`${day.fullLabel}: ${day.pct}%`}
-                          className={`aspect-square rounded-[3px] ${heat(day.pct)} ${
-                            day.key === selectedDateKey ? 'ring-2 ring-label' : ''
-                          }`}
-                        />
+                  <div dir="rtl" className="no-scrollbar overflow-x-auto pb-1 pr-4 pt-3">
+                    <div
+                      dir="ltr"
+                      className="grid w-max min-w-full gap-[3px]"
+                      style={{ gridTemplateColumns: `auto repeat(${yearWeeks.length}, minmax(11px, 1fr))` }}
+                    >
+                      {yearWeeks.map((week, w) =>
+                        week.label ? (
+                          <span
+                            key={`m${w}`}
+                            style={{ gridColumn: w + 2, gridRow: 1 }}
+                            className="w-0 whitespace-nowrap pb-1 text-caption-2 capitalize text-label-2"
+                          >
+                            {week.label}
+                          </span>
+                        ) : null
+                      )}
+                      <span style={{ gridColumn: 1, gridRow: 1 }} className="sticky left-0 z-10 self-stretch bg-card pl-4 pr-2 shadow-[0_0_0_3px_var(--color-card)]" />
+                      {['Lun', '', 'Mié', '', 'Vie', '', ''].map((d, i) => (
+                        <span key={`d${i}`} style={{ gridColumn: 1, gridRow: i + 2 }} className="sticky left-0 z-10 self-stretch bg-card pl-4 pr-2 shadow-[0_0_0_3px_var(--color-card)] text-caption-2 leading-[13px] text-label-2">
+                          {d}
+                        </span>
                       ))}
+                      {yearWeeks.flatMap((week, w) =>
+                        week.days.map((day, i) =>
+                          day ? (
+                            <button
+                              key={day.key}
+                              type="button"
+                              style={{ gridColumn: w + 2, gridRow: i + 2 }}
+                              onClick={() => {
+                                setSelectedDateKey(day.key);
+                                setHoveredDayInfo(day);
+                              }}
+                              onMouseEnter={() => setHoveredDayInfo(day)}
+                              onMouseLeave={() => setHoveredDayInfo(null)}
+                              aria-label={`${day.fullLabel}: ${day.pct}%`}
+                              className={`aspect-square rounded-[3px] ${heat(day.pct)} ${
+                                day.key === selectedDateKey ? 'ring-2 ring-label' : ''
+                              }`}
+                            />
+                          ) : null
+                        )
+                      )}
                     </div>
+                  </div>
+                  <div className="flex justify-end px-4 pb-3 pt-2 text-caption-2 text-label-2">
+                    <HeatLegend />
                   </div>
                 </Section>
 
@@ -1598,6 +1607,15 @@ export default function App() {
               </>
             )}
           </>
+        )}
+
+        {view === 'tareas' && (
+          <TasksView
+            tasks={tasks}
+            setTasks={setTasks}
+            pomodoro={pomodoro}
+            onToast={(message) => setToast({ type: 'success', message })}
+          />
         )}
 
         {view === 'filosofia' && (
@@ -1675,22 +1693,15 @@ export default function App() {
           items={[
             { value: 'hoy', label: 'Hoy', icon: <CheckCheck /> },
             { value: 'habitos', label: 'Hábitos', icon: <Target /> },
+            { value: 'tareas', label: 'Tareas', icon: <ListTodo /> },
             { value: 'progreso', label: 'Progreso', icon: <BarChart3 /> },
-            { value: 'filosofia', label: 'Filosofía', icon: <Compass /> },
-            { value: 'ajustes', label: 'Ajustes', icon: <Settings2 /> }
+            { value: 'filosofia', label: 'Filosofía', icon: <Compass /> }
           ]}
           onValueChange={(value) => {
             if (isView(value)) setView(value);
           }}
         />
       </nav>
-
-      <Sheet open={accountSheetOpen} onOpenChange={setAccountSheetOpen} title="Cuenta" closeButton>
-        <div className="flex flex-col gap-6">
-          <div className="ios-group">{accountRow}</div>
-          {signOutGroup}
-        </div>
-      </Sheet>
 
       <Sheet open={showNewHabitSheet} onOpenChange={setShowNewHabitSheet} title={editingHabit ? 'Editar hábito' : 'Nuevo hábito'} closeButton>
         <form onSubmit={handleAddHabit} className="flex flex-col gap-6">

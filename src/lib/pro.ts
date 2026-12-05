@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
 // Solo para mostrar; el cobro usa los precios de supabase/functions/checkout.
+// shortcut: Pro gratis para todos mientras el pago no funciona; ponlo en false para volver a cobrar.
+export const PRO_FREE_FOR_ALL = true;
+
 export const PRO_PRICES = { month: 4.9, year: 39 } as const;
 export type ProInterval = keyof typeof PRO_PRICES;
 export type ProMethod = 'card' | 'yape';
@@ -35,7 +38,7 @@ export function usePro(userId?: string) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [refresh]);
 
-  return { isPro: isActive(sub), sub, loading, refresh };
+  return { isPro: PRO_FREE_FOR_ALL || isActive(sub), sub, loading: !PRO_FREE_FOR_ALL && loading, refresh };
 }
 
 export async function startCheckout(method: ProMethod, interval: ProInterval) {
