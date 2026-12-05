@@ -1210,7 +1210,7 @@ export default function App() {
                         aria-posinset={habitIndex + 1}
                         aria-setsize={habits.length}
                         onClick={() => toggleHabit(habit.id, selectedDateKey)}
-                        className={`ios-row cursor-pointer transition-opacity ${draggingHabitId === habit.id ? 'opacity-50' : ''}`}
+                        className={`ios-row cursor-pointer pr-5 transition-opacity ${draggingHabitId === habit.id ? 'opacity-50' : ''}`}
                       >
                         <button
                           type="button"
