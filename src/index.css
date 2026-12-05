@@ -192,3 +192,13 @@ html::-webkit-scrollbar {
   .animate-fadeIn { animation: none; }
   button.ios-row { transition: none; }
 }
+
+/* Diálogos de alerta: botones de 48px, 16px de padding y radio exterior = radio del botón + padding. */
+.lg-dialog {
+  --lg-control-size: 48px;
+  --lg-dialog-radius: calc(var(--lg-control-size) / 2 + 16px);
+}
+
+.lg-dialog > .lg-dialog-card.lg-glass {
+  padding: 16px;
+}
