@@ -1388,7 +1388,10 @@
   z-index: 10;
   box-sizing: border-box;
   width: 200px;
-  border-radius: 20px;
+  /* Its options' height and how far in they sit. Its corners are theirs plus that, so they stay concentric. */
+  --lg-menu-item-size: 44px;
+  --lg-menu-pad: 8px;
+  border-radius: calc(var(--lg-menu-item-size) / 2 + var(--lg-menu-pad));
   color: var(--lg-foreground);
   font-size: 14px;
   transform-origin: calc(100% - 20px) 20px;
@@ -1505,7 +1508,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 6px;
+  padding: var(--lg-menu-pad);
 }
 
 .lg-menu-card::after {
@@ -1542,10 +1545,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 32px;
-  padding: 6px 12px;
+  min-height: var(--lg-menu-item-size, 32px);
+  padding: 6px 16px;
   border: 0;
-  border-radius: 14px;
+  border-radius: calc(var(--lg-menu-item-size, 28px) / 2);
   color: inherit;
   background: transparent;
   font: inherit;
@@ -1567,6 +1570,10 @@
 .lg-menu-icon > svg {
   width: 18px;
   height: 18px;
+}
+
+.lg-menu-card .lg-menu-plate {
+  border-radius: calc(var(--lg-menu-item-size) / 2);
 }
 
 .lg-menu-item:focus-visible {
@@ -1596,7 +1603,7 @@
 
 .lg-menu-separator {
   flex: none;
-  margin: 7px 11px;
+  margin: 7px 16px;
   border-top: 0.5px solid var(--lg-separator);
 }
 
