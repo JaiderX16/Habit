@@ -108,7 +108,6 @@
   .ios-group {
     background: var(--ios-card);
     border-radius: 34px;
-    corner-shape: squircle;
     overflow: hidden;
   }
   .ios-section-header {
