@@ -1296,17 +1296,17 @@ export default function App() {
               title="Mis hábitos"
               footer="Marca y reordena tus hábitos desde Hoy."
               // Sin recorte: el menú de cada fila se despliega fuera de la tarjeta.
-              // Radio concéntrico: botón de 44px (radio 22) + 11px de padding = 33px.
-              className="[&>.ios-group]:overflow-visible [&>.ios-group]:rounded-[33px]"
+              // Radio concéntrico: el botón de 44px (radio 22) queda a 12px de cada borde de la fila de 68px → 22 + 12 = 34px.
+              className="[&>.ios-group]:overflow-visible [&>.ios-group]:rounded-[34px]"
             >
-              <ul style={{ '--sep-inset': '11px' } as React.CSSProperties}>
+              <ul style={{ '--sep-inset': '0px' } as React.CSSProperties}>
                 {habits.map((habit) => {
                   const weekCompleted = last7Days.reduce(
                     (total, day) => total + Number(Boolean(logs[day.key]?.[habit.id])),
                     0
                   );
                   return (
-                    <li key={habit.id} className="ios-row min-h-[68px] px-[11px]">
+                    <li key={habit.id} className="ios-row min-h-[68px] pl-4 pr-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate">{habit.title}</p>
                         {habitMeta(
