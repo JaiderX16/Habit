@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 
 // Solo para mostrar; el cobro usa los precios de supabase/functions/checkout.
 // shortcut: Pro gratis para todos mientras el pago no funciona; ponlo en false para volver a cobrar.
-export const PRO_FREE_FOR_ALL = true;
+export const PRO_FREE_FOR_ALL = false;
 
 export const PRO_PRICES = { month: 4.9, year: 39 } as const;
 export type ProInterval = keyof typeof PRO_PRICES;
