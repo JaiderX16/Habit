@@ -1745,7 +1745,7 @@ export default function App() {
             </div>
           </section>
 
-          <Button type="submit" variant="filled" size="lg" className="w-full" disabled={!newHabitTitle.trim()}>
+          <Button type="submit" variant="filled" size="lg" style={BUTTON_48} className="w-full" disabled={!newHabitTitle.trim()}>
             {editingHabit ? 'Guardar cambios' : 'Añadir hábito'}
           </Button>
         </form>
