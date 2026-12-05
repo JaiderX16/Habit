@@ -53,6 +53,8 @@ const isView = (v: unknown): v is View => typeof v === 'string' && v in VIEW_TIT
 // Intensidad del acento para mapas de calor.
 const heat = (pct: number) =>
   pct === 0 ? 'bg-fill text-label-2' : pct < 40 ? 'bg-accent/25' : pct < 75 ? 'bg-accent/55' : 'bg-accent text-white';
+// Botones del encabezado a 44px (glisse lg = 40px).
+const HEADER_BUTTON = { '--lg-control-size': '44px' } as React.CSSProperties;
 const CATEGORIES = ['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'];
 
 // ============================================================================
@@ -1113,10 +1115,11 @@ export default function App() {
           </div>
           <div className="flex shrink-0 gap-2 pb-0.5">
             {(view === 'hoy' || view === 'habitos') && (
-              <Button size="lg" icon={<Plus />} aria-label="Nuevo hábito" onClick={openNewHabit} />
+              <Button size="lg" style={HEADER_BUTTON} icon={<Plus />} aria-label="Nuevo hábito" onClick={openNewHabit} />
             )}
             <Button
               size="lg"
+              style={HEADER_BUTTON}
               icon={<UserIcon />}
               aria-label="Abrir cuenta"
               aria-haspopup="dialog"
