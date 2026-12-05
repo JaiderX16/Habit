@@ -1294,25 +1294,19 @@ export default function App() {
           ) : (
             <Section
               title="Mis hábitos"
-              footer="Toca el círculo para marcar el día de hoy. Reordena desde Hoy."
+              footer="Marca y reordena tus hábitos desde Hoy."
               // Sin recorte: el menú de cada fila se despliega fuera de la tarjeta.
               // Radio concéntrico: botón de 44px (radio 22) + 11px de padding = 33px.
               className="[&>.ios-group]:overflow-visible [&>.ios-group]:rounded-[33px]"
             >
-              <ul style={{ '--sep-inset': '51px' } as React.CSSProperties}>
+              <ul style={{ '--sep-inset': '11px' } as React.CSSProperties}>
                 {habits.map((habit) => {
-                  const isDone = Boolean(logs[todayKey]?.[habit.id]);
                   const weekCompleted = last7Days.reduce(
                     (total, day) => total + Number(Boolean(logs[day.key]?.[habit.id])),
                     0
                   );
                   return (
                     <li key={habit.id} className="ios-row min-h-[68px] px-[11px]">
-                      <CheckCircle
-                        done={isDone}
-                        label={isDone ? `Desmarcar ${habit.title} hoy` : `Marcar ${habit.title} como hecho hoy`}
-                        onClick={() => toggleHabit(habit.id, todayKey)}
-                      />
                       <div className="min-w-0 flex-1">
                         <p className="truncate">{habit.title}</p>
                         {habitMeta(
