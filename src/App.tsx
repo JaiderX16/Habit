@@ -1090,7 +1090,7 @@ export default function App() {
     </span>
   );
   const accountRow = (
-    <div className="ios-row" style={{ '--sep-inset': '68px' } as React.CSSProperties}>
+    <div className="ios-row">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-fill-strong text-headline uppercase">
         {currentUser.email?.[0] ?? <UserIcon className="size-5" />}
       </span>
@@ -1197,7 +1197,7 @@ export default function App() {
             ) : (
               <section>
                 <h2 className="ios-section-header">Hábitos</h2>
-                <ul className="ios-group" style={{ '--sep-inset': '56px' } as React.CSSProperties}>
+                <ul className="ios-group">
                   {habits.map((habit, habitIndex) => {
                     const isDone = Boolean(logs[selectedDateKey]?.[habit.id]);
                     return (
@@ -1222,7 +1222,7 @@ export default function App() {
                           aria-label={`Reordenar ${habit.title}. Usa las flechas arriba y abajo para moverlo`}
                           aria-keyshortcuts="ArrowUp ArrowDown"
                           title="Arrastra para reordenar"
-                          className="-my-2 -mr-3 grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-full text-label-3 active:cursor-grabbing"
+                          className="-my-2 grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-full text-label-3 active:cursor-grabbing"
                           onPointerDown={(event) => {
                             if (!event.isPrimary) return;
                             draggedHabitId.current = habit.id;
@@ -1296,17 +1296,16 @@ export default function App() {
               title="Mis hábitos"
               footer="Marca y reordena tus hábitos desde Hoy."
               // Sin recorte: el menú de cada fila se despliega fuera de la tarjeta.
-              // Radio concéntrico: el botón de 44px (radio 22) queda a 12px de cada borde de la fila de 68px → 22 + 12 = 34px.
-              className="[&>.ios-group]:overflow-visible [&>.ios-group]:rounded-[34px]"
+              className="[&>.ios-group]:overflow-visible"
             >
-              <ul style={{ '--sep-inset': '0px' } as React.CSSProperties}>
+              <ul>
                 {habits.map((habit) => {
                   const weekCompleted = last7Days.reduce(
                     (total, day) => total + Number(Boolean(logs[day.key]?.[habit.id])),
                     0
                   );
                   return (
-                    <li key={habit.id} className="ios-row min-h-[68px] pl-5 pr-3">
+                    <li key={habit.id} className="ios-row">
                       <div className="min-w-0 flex-1">
                         <p className="truncate">{habit.title}</p>
                         {habitMeta(
@@ -1392,7 +1391,7 @@ export default function App() {
                   { label: 'Más fuerte', Icon: Award, h: activeFeedback.best, color: 'text-green' },
                   { label: 'Requiere atención', Icon: AlertCircle, h: activeFeedback.weakest, color: 'text-orange' }
                 ].map(({ label, Icon, h, color }) => (
-                  <div key={label} className="ios-row" style={{ '--sep-inset': '58px' } as React.CSSProperties}>
+                  <div key={label} className="ios-row">
                     <span className={`ios-icon ${color}`}>
                       <Icon aria-hidden />
                     </span>
@@ -1611,7 +1610,7 @@ export default function App() {
           <>
             <Section title="Cuenta">
               {accountRow}
-              <button type="button" onClick={() => setView('filosofia')} className="ios-row" style={{ '--sep-inset': '58px' } as React.CSSProperties}>
+              <button type="button" onClick={() => setView('filosofia')} className="ios-row">
                 <span className="ios-icon text-orange">
                   <Crown aria-hidden />
                 </span>
@@ -1632,7 +1631,7 @@ export default function App() {
             </Section>
 
             <Section title="Datos" footer="Tus hábitos se guardan en este dispositivo y se sincronizan con Supabase.">
-              <div className="ios-row" style={{ '--sep-inset': '58px' } as React.CSSProperties}>
+              <div className="ios-row">
                 <span className="ios-icon">
                   <Cloud aria-hidden />
                 </span>
@@ -1646,7 +1645,6 @@ export default function App() {
                 type="button"
                 onClick={() => setShowSupabaseModal(true)}
                 className="ios-row"
-                style={{ '--sep-inset': '58px' } as React.CSSProperties}
               >
                 <span className="ios-icon">
                   <Database aria-hidden />

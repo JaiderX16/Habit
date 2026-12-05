@@ -8,7 +8,6 @@ import { PHILOSOPHIES, type PathContext } from '../utils/philosophies';
 import { PRO_PRICES, startCheckout, type ProInterval, type ProMethod } from '../lib/pro';
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
-const inset = { '--sep-inset': '58px' } as React.CSSProperties;
 
 interface Props {
   isPro: boolean;
@@ -59,7 +58,7 @@ function Paywall({ onError }: { onError: (message: string) => void }) {
 
       <section>
         <h2 className="ios-section-header">Filosofías incluidas</h2>
-        <ul className="ios-group" style={inset}>
+        <ul className="ios-group">
           {PHILOSOPHIES.map((p) => (
             <li key={p.id} className="ios-row">
               <span className="ios-icon">
@@ -211,7 +210,7 @@ function PathView({ habits, logs, userId }: { habits: Habit[]; logs: Logs; userI
 
       <section>
         <h2 className="ios-section-header">Filosofías</h2>
-        <div className="ios-group" style={inset}>
+        <div className="ios-group">
           {PHILOSOPHIES.map((p) => (
             <button key={p.id} type="button" className="ios-row" aria-pressed={p.id === active.id} onClick={() => choose(p.id)}>
               <span className="ios-icon">

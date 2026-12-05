@@ -104,9 +104,10 @@
 
 @layer components {
   /* Lista agrupada con inserción (inset grouped). */
+  /* Radio concéntrico: el control de 44px del final (radio 22) queda a 12px del borde → 22 + 12 = 34px. */
   .ios-group {
     background: var(--ios-card);
-    border-radius: 26px;
+    border-radius: 34px;
     corner-shape: squircle;
     overflow: hidden;
   }
@@ -124,14 +125,14 @@
     color: var(--ios-label-2);
   }
 
-  /* Fila: 44pt mínimo, márgenes de 16, separador insertado desde el texto. */
+  /* Fila: 68px mínimo, 20px a la izquierda y 12px a la derecha (para el control de 44px), separador de borde a borde. */
   .ios-row {
     position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 44px;
-    padding: 11px 16px;
+    min-height: 68px;
+    padding: 11px 12px 11px 20px;
     width: 100%;
     text-align: left;
     font-size: 17px;
@@ -142,7 +143,7 @@
     position: absolute;
     top: 0;
     right: 0;
-    left: var(--sep-inset, 16px);
+    left: 0;
     height: 1px;
     transform: scaleY(0.5);
     transform-origin: top;
