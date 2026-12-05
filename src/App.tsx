@@ -1306,7 +1306,7 @@ export default function App() {
                     0
                   );
                   return (
-                    <li key={habit.id} className="ios-row min-h-[68px] pl-4 pr-3">
+                    <li key={habit.id} className="ios-row min-h-[68px] pl-5 pr-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate">{habit.title}</p>
                         {habitMeta(
