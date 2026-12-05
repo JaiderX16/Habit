@@ -149,7 +149,7 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
               return (
                 <Button
                   key={f.value}
-                  size="sm"
+                  size="lg"
                   variant={filter === f.value ? 'filled' : 'glass'}
                   aria-pressed={filter === f.value}
                   onClick={() => setFilter(f.value)}
