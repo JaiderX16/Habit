@@ -26,8 +26,9 @@ Deno.serve(async (req) => {
     return json({ error: 'Método o plan inválido.' }, 400);
   }
 
-  // En sandbox Mercado Pago exige un test_user; solo se usa el email real en producción.
-  const live = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')?.startsWith('APP_USR');
+  // Pruebas: pagador y vendedor deben ser test users. Con MERCADOPAGO_TEST_PAYER_EMAIL puesto se usa ese
+  // (el token del vendedor de prueba también empieza con APP_USR). En producción, borrar ese secreto.
+  const live = !Deno.env.get('MERCADOPAGO_TEST_PAYER_EMAIL');
   const input = {
     item: { id: 'pro', title: 'Habits Pro', amount: PRICES[interval as 'month' | 'year'], interval },
     userId: user.id,
