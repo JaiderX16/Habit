@@ -2184,8 +2184,9 @@ button.lg-sheet-handle:focus-visible {
   box-sizing: border-box;
   width: min(100% - 32px, var(--lg-dialog-width, 300px));
   max-height: calc(100% - 32px);
-  /* Its buttons' height. Its corners are theirs plus its padding, so they stay concentric. */
-  --lg-dialog-action-size: 48px;
+  /* Its buttons' height, 48px unless `--lg-dialog-button-size` is set on it (as a Dialog's or Modal's `style`).
+     Its corners are theirs plus its padding, so they stay concentric. */
+  --lg-dialog-action-size: var(--lg-dialog-button-size, 48px);
   padding: 16px;
   border-radius: var(--lg-dialog-radius, calc(var(--lg-dialog-action-size) / 2 + 16px));
   overflow: auto;

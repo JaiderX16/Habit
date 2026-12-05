@@ -1772,6 +1772,7 @@ export default function App() {
         open={showSupabaseModal}
         onOpenChange={setShowSupabaseModal}
         title="Esquema SQL"
+        style={{ '--lg-dialog-button-size': '44px' } as React.CSSProperties}
         footer={
           <>
             <Button
