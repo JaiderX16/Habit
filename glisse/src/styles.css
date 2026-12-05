@@ -866,7 +866,7 @@
   opacity: 0;
 }
 
-/* Segmented control, sized as iOS 26.1's, measured from UIKit: a 32px
+/* Segmented control, sized as iOS 26.1's, measured from UIKit: a 48px
    capsule, segments of 13px labels, and under the selected one a thumb inset
    2px on every side. Held, the thumb fades and the lens lifts in its place,
    24px wider and 16px taller. Its track is the tab bar's glass. On a light
@@ -875,7 +875,7 @@
    alone, exactly as the tab bar's. */
 .lg-segmented {
   --lg-tab-width: 84px;
-  --lg-tab-height: var(--lg-control-size, 32px);
+  --lg-tab-height: var(--lg-control-size, 48px);
   --lg-tab-inset: 0px;
   --lg-thumb-inset: 2px;
   --lg-lens-grow-x: 24px;
