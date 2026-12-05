@@ -1054,7 +1054,7 @@ export default function App() {
 
       <main
         key={view}
-        className="animate-fadeIn mx-auto flex max-w-2xl flex-col gap-8 px-4 sm:px-6"
+        className="animate-fadeIn mx-auto flex max-w-2xl flex-col gap-8 px-5 sm:px-6"
         style={{
           paddingTop: 'max(env(safe-area-inset-top), 12px)',
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 120px)'
@@ -1287,7 +1287,7 @@ export default function App() {
             />
 
             {habits.length > 1 && (
-              <div className="no-scrollbar -mx-4 -my-3 flex gap-2 overflow-x-auto px-4 py-3 sm:-mx-6 sm:px-6">
+              <div className="no-scrollbar -mx-5 -my-3 flex gap-2 overflow-x-auto px-5 py-3 sm:-mx-6 sm:px-6">
                 {[{ id: 'all', title: 'Todos' }, ...habits].map((h) => (
                   <Button
                     key={h.id}
