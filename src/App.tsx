@@ -56,6 +56,7 @@ const heat = (pct: number) =>
   pct === 0 ? 'bg-fill text-label-2' : pct < 40 ? 'bg-accent/25' : pct < 75 ? 'bg-accent/55' : 'bg-accent text-white';
 // Botones de 44px (glisse lg = 40px).
 const BUTTON_44 = { '--lg-control-size': '44px' } as React.CSSProperties;
+const BUTTON_48 = { '--lg-control-size': '48px' } as React.CSSProperties;
 const CATEGORIES = ['Salud Física', 'Mente', 'Enfoque', 'Vitalidad', 'Descanso'];
 
 // ============================================================================
@@ -1125,11 +1126,11 @@ export default function App() {
           </div>
           <div className="flex shrink-0 gap-2 pb-0.5">
             {(view === 'hoy' || view === 'habitos') && (
-              <Button size="lg" style={BUTTON_44} icon={<Plus />} aria-label="Nuevo hábito" onClick={openNewHabit} />
+              <Button size="lg" style={BUTTON_48} icon={<Plus />} aria-label="Nuevo hábito" onClick={openNewHabit} />
             )}
             <Button
               size="lg"
-              style={BUTTON_44}
+              style={BUTTON_48}
               icon={<UserIcon />}
               aria-label="Abrir cuenta"
               aria-haspopup="dialog"
@@ -1305,7 +1306,7 @@ export default function App() {
                     0
                   );
                   return (
-                    <li key={habit.id} className="ios-row">
+                    <li key={habit.id} className="ios-row min-h-[66px]">
                       <CheckCircle
                         done={isDone}
                         label={isDone ? `Desmarcar ${habit.title} hoy` : `Marcar ${habit.title} como hecho hoy`}
