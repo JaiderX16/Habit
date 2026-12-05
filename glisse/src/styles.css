@@ -344,6 +344,11 @@
   --lg-control-font: 14px;
 }
 
+/* A field at `lg` is a touch target's height, 44px, where a button stays 40. */
+.lg-input[data-size="lg"] {
+  --lg-control-size: 44px;
+}
+
 .lg-button {
   display: inline-flex;
   align-items: center;
