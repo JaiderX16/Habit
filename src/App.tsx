@@ -28,7 +28,8 @@ import {
   BarChart3,
   Cloud,
   Compass,
-  Crown
+  Crown,
+  Pencil
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import type { Habit, Logs, Signal } from './utils/types';
@@ -36,7 +37,7 @@ import { AuthView } from './components/AuthView';
 import { useTheme } from './lib/use-theme';
 import { usePro } from './lib/pro';
 import { ProView } from './components/ProView';
-import { Button, Dialog, Glass, Input, Modal, Progress, SegmentedControl, Sheet, Spinner, Switch, TabBar } from '../glisse/src';
+import { Button, Dialog, Glass, Input, Menu, Modal, Progress, SegmentedControl, Sheet, Spinner, Switch, TabBar } from '../glisse/src';
 
 // 100% → éxito, ≥60 → ok, >0 → aviso, 0 → idle
 const statusOf = (pct: number): Signal => (pct === 100 ? 'success' : pct >= 60 ? 'ok' : pct > 0 ? 'warn' : 'idle');
@@ -435,6 +436,8 @@ export default function App() {
   const [supabaseConnected, setSupabaseConnected] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState<Habit | null>(null);
+  // Hábito abierto en la hoja para editar; null = la hoja crea uno nuevo.
+  const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [draggingHabitId, setDraggingHabitId] = useState<string | null>(null);
   const [reorderAnnouncement, setReorderAnnouncement] = useState('');
@@ -713,21 +716,16 @@ export default function App() {
       setToast({ type: 'error', message: 'El nombre debe tener 80 caracteres o menos.' });
       return;
     }
-    if (habits.some((habit) => habit.title.toLocaleLowerCase() === title.toLocaleLowerCase())) {
+    if (habits.some((habit) => habit.id !== editingHabit?.id && habit.title.toLocaleLowerCase() === title.toLocaleLowerCase())) {
       setToast({ type: 'error', message: 'Ya existe un hábito con ese nombre.' });
       return;
     }
 
-    const newHabit = {
-      id: `h-${Date.now()}`,
-      title,
-      category: newHabitCategory.trim() || 'General',
-      icon: newHabitIcon,
-      targetRate: 0.8
-    };
+    const fields = { title, category: newHabitCategory.trim() || 'General', icon: newHabitIcon };
+    const newHabit: Habit = editingHabit ? { ...editingHabit, ...fields } : { id: `h-${Date.now()}`, ...fields, targetRate: 0.8 };
 
     setHabits((prev) => {
-      const updated = [...prev, newHabit];
+      const updated = editingHabit ? prev.map((h) => (h.id === newHabit.id ? newHabit : h)) : [...prev, newHabit];
       try {
         if (currentUser?.id) {
           localStorage.setItem(`mono_habits_${currentUser.id}`, JSON.stringify(updated));
@@ -741,7 +739,8 @@ export default function App() {
 
     setNewHabitTitle('');
     setShowNewHabitSheet(false);
-    setToast({ type: 'success', message: 'Hábito creado correctamente.' });
+    setEditingHabit(null);
+    setToast({ type: 'success', message: editingHabit ? 'Hábito actualizado.' : 'Hábito creado correctamente.' });
 
     syncHabitToSupabase(newHabit, currentUser?.id).then((ok) => {
       if (ok) setSupabaseConnected(true);
@@ -1052,7 +1051,18 @@ export default function App() {
   const deltaUp = analytics.week.delta >= 0;
   const deltaText = `${deltaUp ? '+' : ''}${analytics.week.delta}% vs. anterior`;
   const isToday = selectedDateKey === todayKey;
-  const openNewHabit = () => setShowNewHabitSheet(true);
+  const openNewHabit = () => {
+    setEditingHabit(null);
+    setNewHabitTitle('');
+    setShowNewHabitSheet(true);
+  };
+  const openEditHabit = (habit: Habit) => {
+    setEditingHabit(habit);
+    setNewHabitTitle(habit.title);
+    setNewHabitCategory(habit.category);
+    setNewHabitIcon(habit.icon);
+    setShowNewHabitSheet(true);
+  };
   const handleSignOut = async () => {
     if (supabase) await supabase.auth.signOut();
     setCurrentUser(null);
@@ -1281,7 +1291,12 @@ export default function App() {
           (habits.length === 0 ? (
             <EmptyState onCreate={openNewHabit} />
           ) : (
-            <Section title="Mis hábitos" footer="Toca el círculo para marcar el día de hoy. Reordena desde Hoy.">
+            <Section
+              title="Mis hábitos"
+              footer="Toca el círculo para marcar el día de hoy. Reordena desde Hoy."
+              // Sin recorte: el menú de cada fila se despliega fuera de la tarjeta.
+              className="[&>.ios-group]:overflow-visible"
+            >
               <ul style={{ '--sep-inset': '56px' } as React.CSSProperties}>
                 {habits.map((habit) => {
                   const isDone = Boolean(logs[todayKey]?.[habit.id]);
@@ -1306,14 +1321,24 @@ export default function App() {
                           </>
                         )}
                       </div>
-                      <Button
-                        size="lg"
+                      <Menu
+                        aria-label={`Opciones de ${habit.title}`}
+                        align="end"
                         style={BUTTON_44}
                         className="-my-2"
-                        icon={<Trash2 />}
-                        tint="var(--ios-red)"
-                        onClick={() => setDeleteCandidate(habit)}
-                        aria-label={`Eliminar ${habit.title}`}
+                        items={[
+                          { label: 'Editar', icon: <Pencil />, onSelect: () => openEditHabit(habit) },
+                          {
+                            label: 'Ver progreso',
+                            icon: <BarChart3 />,
+                            onSelect: () => {
+                              setAnalyticsHabitFilter(habit.id);
+                              setView('progreso');
+                            }
+                          },
+                          'separator',
+                          { label: 'Eliminar', icon: <Trash2 />, destructive: true, onSelect: () => setDeleteCandidate(habit) }
+                        ]}
                       />
                     </li>
                   );
@@ -1668,7 +1693,7 @@ export default function App() {
         </div>
       </Sheet>
 
-      <Sheet open={showNewHabitSheet} onOpenChange={setShowNewHabitSheet} title="Nuevo hábito" closeButton>
+      <Sheet open={showNewHabitSheet} onOpenChange={setShowNewHabitSheet} title={editingHabit ? 'Editar hábito' : 'Nuevo hábito'} closeButton>
         <form onSubmit={handleAddHabit} className="flex flex-col gap-6">
           <section>
             <label htmlFor="habit-title" className="ios-section-header block">
@@ -1725,7 +1750,7 @@ export default function App() {
           </section>
 
           <Button type="submit" variant="filled" size="lg" className="w-full" disabled={!newHabitTitle.trim()}>
-            Añadir hábito
+            {editingHabit ? 'Guardar cambios' : 'Añadir hábito'}
           </Button>
         </form>
       </Sheet>
