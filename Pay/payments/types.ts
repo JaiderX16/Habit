@@ -1,0 +1,42 @@
+export type PlanInterval = 'month' | 'year';
+
+export type PaymentStatus = 'authorized' | 'paused' | 'cancelled' | 'pending' | 'none';
+
+export type PaymentMethod = 'card_subscription' | 'yape';
+
+/** Lo que se cobra. Tu proyecto define sus planes y pasa solo esto. */
+export interface CheckoutItem {
+  id: string;
+  title: string;
+  amount: number;
+  interval: PlanInterval;
+}
+
+export interface CheckoutInput {
+  item: CheckoutItem;
+  userId: string;
+  email?: string;
+  /** URL base de tu app (ej. https://miapp.com). Se usa para back_urls. */
+  origin: string;
+  successPath?: string; // default /success
+  failurePath?: string; // default /cancel
+}
+
+export interface CheckoutResult {
+  url: string;
+  id: string;
+  method: PaymentMethod;
+}
+
+/** Evento normalizado del webhook. Guárdalo en tu base de datos. */
+export interface PaymentEvent {
+  userId: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  isRecurring: boolean;
+  resourceId: string; // preapproval id (tarjeta) o payment id (Yape)
+  itemId?: string;
+  interval?: PlanInterval;
+  nextPaymentDate?: string;
+  payerId?: string;
+}

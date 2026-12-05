@@ -1,0 +1,88 @@
+import { CURRENCY, getPreApprovalClient, getPreferenceClient } from './client';
+import type { CheckoutInput, CheckoutResult } from './types';
+
+// En sandbox Mercado Pago exige un email de test_user; en producción se usa el del cliente.
+function payerEmail(email?: string): string {
+  if (email && email.includes('@')) return email;
+  const fallback = process.env.MERCADOPAGO_TEST_PAYER_EMAIL;
+  if (!fallback) throw new Error('Falta email del pagador (o MERCADOPAGO_TEST_PAYER_EMAIL).');
+  return fallback;
+}
+
+// Mercado Pago rechaza 'localhost' en back_urls, pero acepta 127.0.0.1.
+function cleanOrigin(origin: string): string {
+  return origin.replace('localhost', '127.0.0.1').replace(/\/$/, '');
+}
+
+/** Suscripción recurrente con tarjeta (PreApproval). */
+export async function createCardSubscription(input: CheckoutInput): Promise<CheckoutResult> {
+  const { item, userId } = input;
+  const origin = cleanOrigin(input.origin);
+  const isYearly = item.interval === 'year';
+
+  const res = await getPreApprovalClient().create({
+    body: {
+      reason: `${item.title} (${isYearly ? 'Anual' : 'Mensual'})`,
+      auto_recurring: {
+        frequency: isYearly ? 12 : 1,
+        frequency_type: 'months',
+        transaction_amount: item.amount,
+        currency_id: CURRENCY,
+      },
+      back_url: `${origin}${input.successPath ?? '/success'}`,
+      payer_email: payerEmail(input.email),
+      status: 'pending',
+      external_reference: userId,
+    },
+  });
+
+  const url = res.init_point || (res as any).sandbox_init_point;
+  if (!res.id || !url) throw new Error('Mercado Pago no devolvió el checkout de la suscripción.');
+  return { url, id: res.id, method: 'card_subscription' };
+}
+
+/** Pago único con Yape (Preference). Solo PEN. */
+export async function createYapePayment(input: CheckoutInput): Promise<CheckoutResult> {
+  if (CURRENCY !== 'PEN') throw new Error('Yape está disponible únicamente con la moneda PEN.');
+
+  const { item, userId } = input;
+  const origin = cleanOrigin(input.origin);
+  const label = item.interval === 'year' ? '1 Año' : '1 Mes';
+  const success = `${origin}${input.successPath ?? '/success'}?payment_type=yape&item_id=${encodeURIComponent(item.id)}&interval=${item.interval}`;
+
+  const res = await getPreferenceClient().create({
+    body: {
+      items: [
+        {
+          id: item.id,
+          title: `${item.title} (${label}) - Yape`,
+          quantity: 1,
+          unit_price: item.amount,
+          currency_id: CURRENCY,
+        },
+      ],
+      payer: { email: payerEmail(input.email) },
+      back_urls: {
+        success,
+        failure: `${origin}${input.failurePath ?? '/cancel'}`,
+        pending: `${success}&pending=true`,
+      },
+      payment_methods: { default_payment_method_id: 'yape' },
+      external_reference: userId,
+      metadata: { user_id: userId, item_id: item.id, interval: item.interval },
+    },
+  });
+
+  const url = res.init_point || (res as any).sandbox_init_point;
+  if (!res.id || !url) throw new Error('Mercado Pago no devolvió el checkout de Yape.');
+  return { url, id: res.id, method: 'yape' };
+}
+
+/** Pausa, reactiva o cancela una suscripción con tarjeta. */
+export async function setSubscriptionStatus(
+  preapprovalId: string,
+  status: 'paused' | 'cancelled' | 'authorized'
+): Promise<string> {
+  const res = await getPreApprovalClient().update({ id: preapprovalId, body: { status } });
+  return res.status || status;
+}
