@@ -1749,7 +1749,6 @@ export default function App() {
         open={showSupabaseModal}
         onOpenChange={setShowSupabaseModal}
         title="Esquema SQL"
-        size="lg"
         footer={
           <>
             <Button

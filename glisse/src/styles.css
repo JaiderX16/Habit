@@ -2263,10 +2263,20 @@ button.lg-sheet-handle:focus-visible {
   padding: 0;
   --lg-glass: var(--lg-surface);
   --lg-blur: 30px;
-  border-radius: var(--lg-modal-radius, 16px);
+  /* Concentric with its buttons, which sit 16px in from its edges. */
+  border-radius: var(--lg-modal-radius, calc(var(--lg-dialog-action-size) / 2 + 16px));
   overflow: hidden;
   font-size: 15px;
   line-height: 1.4;
+}
+
+/* Its bar's and footer's buttons are 48px, unless it or they have a `size`. */
+.lg-modal[data-size] > .lg-modal-card.lg-dialog-card.lg-glass {
+  --lg-dialog-action-size: var(--lg-control-size);
+}
+
+:is(.lg-modal-bar, .lg-modal-footer) > .lg-button:not([data-size]) {
+  --lg-control-size: var(--lg-dialog-action-size);
 }
 
 .lg-modal-scroll {
@@ -2276,7 +2286,7 @@ button.lg-sheet-handle:focus-visible {
 .lg-modal-body {
   flex: 1;
   min-height: 0;
-  padding: 20px;
+  padding: 16px;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -2287,9 +2297,20 @@ button.lg-sheet-handle:focus-visible {
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
-  /* A Mac's sheet: a bar 48 deep, its name in the type of what's under it, bold. */
-  min-height: 48px;
-  padding: 0 10px;
+  /* Its buttons 16px in from the card's edges; its name in the type of what's under it, bold. */
+  min-height: calc(var(--lg-dialog-action-size) + 16px);
+  padding: 16px 16px 0;
+  /* Space only beside its buttons, so its name lines up with what it holds. */
+  column-gap: 0;
+}
+
+.lg-modal-bar > :is(.lg-sheet-close, .lg-sheet-action) {
+  margin-inline-start: 10px;
+}
+
+.lg-modal-bar > .lg-sheet-close[data-side="near"],
+.lg-modal-bar:has(> .lg-sheet-action) > .lg-sheet-close {
+  margin-inline: 0 10px;
 }
 
 /* Its name is at the bar's near end, in line with what it holds, as on a
@@ -2307,12 +2328,12 @@ button.lg-sheet-handle:focus-visible {
 }
 
 .lg-modal-card:has(> .lg-modal-bar) .lg-modal-scroll {
-  --lg-edge-top-size: 48px;
+  --lg-edge-top-size: calc(var(--lg-dialog-action-size) + 16px);
 }
 
 .lg-modal-card:has(> .lg-modal-bar) .lg-modal-body {
-  padding-top: 68px;
-  scroll-padding-top: 68px;
+  padding-top: calc(var(--lg-dialog-action-size) + 32px);
+  scroll-padding-top: calc(var(--lg-dialog-action-size) + 32px);
 }
 
 .lg-modal-footer {
@@ -2321,7 +2342,7 @@ button.lg-sheet-handle:focus-visible {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  padding: 0 20px 20px;
+  padding: 0 16px 16px;
 }
 
 /* What scrolls under what lies over its top softens there (see
