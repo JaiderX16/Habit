@@ -2032,7 +2032,7 @@
   order: -1;
   box-sizing: border-box;
   min-height: 52px;
-  padding: 6px 10px 0;
+  padding: 6px 20px 0;
   column-gap: 10px;
 }
 
@@ -2079,10 +2079,6 @@
 .lg-sheet-action {
   grid-column: 3;
   justify-self: end;
-}
-
-.lg-sheet-close {
-  margin-inline-end: 6px;
 }
 
 .lg-sheet-close[data-side="near"],

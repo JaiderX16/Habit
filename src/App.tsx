@@ -1590,14 +1590,14 @@ export default function App() {
       </nav>
 
       <Sheet open={accountSheetOpen} onOpenChange={setAccountSheetOpen} title="Cuenta" closeButton>
-        <div className="flex flex-col gap-6 px-4 pb-6 pt-2">
+        <div className="flex flex-col gap-6">
           <div className="ios-group">{accountRow}</div>
           {signOutGroup}
         </div>
       </Sheet>
 
       <Sheet open={showNewHabitSheet} onOpenChange={setShowNewHabitSheet} title="Nuevo hábito" closeButton>
-        <form onSubmit={handleAddHabit} className="flex flex-col gap-6 px-4 pb-6 pt-2">
+        <form onSubmit={handleAddHabit} className="flex flex-col gap-6">
           <section>
             <label htmlFor="habit-title" className="ios-section-header block">
               Nombre
