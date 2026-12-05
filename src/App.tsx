@@ -1400,7 +1400,7 @@ export default function App() {
             {period === 'week' && (
               <>
                 <Section title="Evolución diaria" footer="Toca un día para verlo en Hoy.">
-                  <div className="px-3 pb-2 pt-4">
+                  <div className="relative mx-3 mb-2 mt-4">
                     <svg
                       className="h-44 w-full overflow-visible sm:h-52"
                       viewBox="0 0 700 180"
@@ -1422,22 +1422,24 @@ export default function App() {
                           className="stroke-accent"
                         />
                       )}
-                      {weekSpline.points.map((p: any) => {
-                        const isSelected = p.key === selectedDateKey;
-                        return (
-                          <g key={p.key} onClick={() => setSelectedDateKey(p.key)} className="cursor-pointer">
-                            <circle cx={p.x} cy={p.y} r="22" fill="transparent" />
-                            <circle
-                              cx={p.x}
-                              cy={p.y}
-                              r={isSelected ? 7 : 5}
-                              strokeWidth="3"
-                              className={`stroke-accent ${isSelected ? 'fill-accent' : 'fill-card'}`}
-                            />
-                          </g>
-                        );
-                      })}
                     </svg>
+                    {/* Puntos en HTML: el SVG se estira (preserveAspectRatio none) y los volvería óvalos. */}
+                    {weekSpline.points.map((p: any) => {
+                      const isSelected = p.key === selectedDateKey;
+                      return (
+                        <button
+                          key={p.key}
+                          type="button"
+                          tabIndex={-1}
+                          aria-hidden
+                          onClick={() => setSelectedDateKey(p.key)}
+                          className="absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center"
+                          style={{ left: `${(p.x / 700) * 100}%`, top: `${(p.y / 180) * 100}%` }}
+                        >
+                          <span className={`rounded-full border-[3px] border-accent ${isSelected ? 'size-4 bg-accent' : 'size-3 bg-card'}`} />
+                        </button>
+                      );
+                    })}
                   </div>
                   <div className="grid grid-cols-7 px-2 pb-3">
                     {analytics.week.dailySeries.map((day) => {
@@ -1461,7 +1463,7 @@ export default function App() {
 
                 <Section title="Por hábito">
                   {analytics.week.habitBreakdown.map((h) => (
-                    <div key={h.id} className="ios-row flex-col !items-stretch !gap-2">
+                    <div key={h.id} className="ios-row flex-col !items-stretch !justify-center !gap-2 pr-5">
                       <span className="flex items-center justify-between gap-3">
                         <span className="truncate">{h.title}</span>
                         <span className="shrink-0 tabular-nums text-label-2">
