@@ -26,12 +26,16 @@ import {
   CheckCheck,
   GripVertical,
   BarChart3,
-  Cloud
+  Cloud,
+  Compass,
+  Crown
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import type { Habit, Logs, Signal } from './utils/types';
 import { AuthView } from './components/AuthView';
 import { useTheme } from './lib/use-theme';
+import { usePro } from './lib/pro';
+import { ProView } from './components/ProView';
 import { Button, Dialog, Glass, Input, Modal, Progress, SegmentedControl, Sheet, Spinner, Switch, TabBar } from '../glisse/src';
 
 // 100% → éxito, ≥60 → ok, >0 → aviso, 0 → idle
@@ -41,8 +45,11 @@ const VIEW_TITLES = {
   hoy: 'Hoy',
   habitos: 'Hábitos',
   progreso: 'Progreso',
+  filosofia: 'Filosofía',
   ajustes: 'Ajustes'
 } as const;
+type View = keyof typeof VIEW_TITLES;
+const isView = (v: unknown): v is View => typeof v === 'string' && v in VIEW_TITLES;
 // Intensidad del acento para mapas de calor.
 const heat = (pct: number) =>
   pct === 0 ? 'bg-fill text-label-2' : pct < 40 ? 'bg-accent/25' : pct < 75 ? 'bg-accent/55' : 'bg-accent text-white';
@@ -309,7 +316,25 @@ create policy "Usuarios gestionan sus propios hábitos"
 create policy "Usuarios gestionan sus propios registros"
   on public.habit_logs for all
   using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);`;
+  with check (auth.uid() = user_id);
+
+-- 5. Suscripciones Pro (solo las escribe la Edge Function mp-webhook)
+create table if not exists public.subscriptions (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  status text not null,
+  method text not null,
+  resource_id text not null,
+  interval text,
+  next_payment_date timestamptz,
+  updated_at timestamptz default now()
+);
+
+alter table public.subscriptions enable row level security;
+
+drop policy if exists "Usuarios ven su suscripción" on public.subscriptions;
+create policy "Usuarios ven su suscripción"
+  on public.subscriptions for select
+  using (auth.uid() = user_id);`;
 
 // ============================================================================
 // COMPONENTE PRINCIPAL
@@ -379,12 +404,10 @@ export default function App() {
   const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
 
   const [period, setPeriod] = useState<'week' | 'month' | 'year'>('week');
-  const [view, setView] = useState<'hoy' | 'habitos' | 'progreso' | 'ajustes'>(() => {
+  const [view, setView] = useState<View>(() => {
     try {
       const savedView = localStorage.getItem('habits-view');
-      return savedView === 'habitos' || savedView === 'progreso' || savedView === 'ajustes'
-        ? savedView
-        : 'hoy';
+      return isView(savedView) ? savedView : 'hoy';
     } catch {
       return 'hoy';
     }
@@ -414,6 +437,30 @@ export default function App() {
   const [draggingHabitId, setDraggingHabitId] = useState<string | null>(null);
   const [reorderAnnouncement, setReorderAnnouncement] = useState('');
   const draggedHabitId = useRef<string | null>(null);
+
+  const pro = usePro(currentUser?.id);
+  const [awaitingPro, setAwaitingPro] = useState(false);
+
+  // Vuelta desde Mercado Pago: limpia la URL y espera al webhook unos segundos.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (!q.has('preapproval_id') && !q.has('payment_type') && !q.has('collection_status')) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    const failed = ['rejected', 'null'].includes(q.get('collection_status') ?? '');
+    setView('filosofia');
+    setToast(failed ? { type: 'error', message: 'El pago no se completó.' } : { type: 'success', message: 'Pago recibido. Activando Pro…' });
+    if (!failed) setAwaitingPro(true);
+  }, []);
+
+  useEffect(() => {
+    if (!awaitingPro || pro.isPro) return;
+    const poll = window.setInterval(pro.refresh, 3000);
+    const stop = window.setTimeout(() => setAwaitingPro(false), 60000);
+    return () => {
+      window.clearInterval(poll);
+      window.clearTimeout(stop);
+    };
+  }, [awaitingPro, pro.isPro, pro.refresh]);
 
   useEffect(() => {
     if (!toast) return;
@@ -1523,9 +1570,30 @@ export default function App() {
           </>
         )}
 
+        {view === 'filosofia' && (
+          <ProView
+            isPro={pro.isPro}
+            loading={pro.loading}
+            habits={habits}
+            logs={logs}
+            userId={currentUser.id}
+            onError={(message) => setToast({ type: 'error', message })}
+          />
+        )}
+
         {view === 'ajustes' && (
           <>
-            <Section title="Cuenta">{accountRow}</Section>
+            <Section title="Cuenta">
+              {accountRow}
+              <button type="button" onClick={() => setView('filosofia')} className="ios-row" style={{ '--sep-inset': '58px' } as React.CSSProperties}>
+                <span className="ios-icon text-orange">
+                  <Crown aria-hidden />
+                </span>
+                <span className="flex-1">Habits Pro</span>
+                <span className="text-label-2">{pro.isPro ? 'Activo' : 'Gratis'}</span>
+                <ChevronRight className="size-5 text-label-3" aria-hidden />
+              </button>
+            </Section>
 
             <Section title="Apariencia">
               <div className="ios-row">
@@ -1579,12 +1647,11 @@ export default function App() {
             { value: 'hoy', label: 'Hoy', icon: <CheckCheck /> },
             { value: 'habitos', label: 'Hábitos', icon: <Target /> },
             { value: 'progreso', label: 'Progreso', icon: <BarChart3 /> },
+            { value: 'filosofia', label: 'Filosofía', icon: <Compass /> },
             { value: 'ajustes', label: 'Ajustes', icon: <Settings2 /> }
           ]}
           onValueChange={(value) => {
-            if (value === 'hoy' || value === 'habitos' || value === 'progreso' || value === 'ajustes') {
-              setView(value);
-            }
+            if (isView(value)) setView(value);
           }}
         />
       </nav>
