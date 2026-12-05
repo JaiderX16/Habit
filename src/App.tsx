@@ -1356,7 +1356,7 @@ export default function App() {
                 {[{ id: 'all', title: 'Todos' }, ...habits].map((h) => (
                   <Button
                     key={h.id}
-                    size="sm"
+                    size="lg"
                     variant={analyticsHabitFilter === h.id ? 'filled' : 'glass'}
                     aria-pressed={analyticsHabitFilter === h.id}
                     onClick={() => setAnalyticsHabitFilter(h.id)}
