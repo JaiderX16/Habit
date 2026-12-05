@@ -1145,7 +1145,7 @@ export default function App() {
                   </p>
                 </div>
                 {!isToday && (
-                  <Button size="sm" icon={<RotateCcw />} onClick={() => setSelectedDateKey(todayKey)}>
+                  <Button size="md" icon={<RotateCcw />} onClick={() => setSelectedDateKey(todayKey)}>
                     Hoy
                   </Button>
                 )}
