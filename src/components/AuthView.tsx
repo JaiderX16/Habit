@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { AlertCircle, Apple, Check, CheckCircle2, Lock, Mail, Moon, Sun } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Lock, Mail, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../lib/use-theme';
 import { Button, Input, SegmentedControl } from '../../glisse/src';
 
@@ -24,7 +24,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [appleLoading, setAppleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -43,24 +42,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
     } catch (err: any) {
       setErrorMsg(err.message || 'Error al iniciar sesión con Google.');
       setGoogleLoading(false);
-    }
-  };
-
-  const handleAppleSignIn = async () => {
-    if (!supabase) return;
-    setErrorMsg(null);
-    setAppleLoading(true);
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'apple',
-        options: {
-          redirectTo: window.location.origin
-        }
-      });
-      if (error) throw error;
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Error al iniciar sesión con Apple.');
-      setAppleLoading(false);
     }
   };
 
@@ -139,16 +120,22 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
     setSuccessMsg(null);
   };
 
-  const busy = !isSupabaseConfigured || loading || appleLoading || googleLoading;
+  const busy = !isSupabaseConfigured || loading || googleLoading;
 
   return (
     <main
-      className="relative flex min-h-[100svh] flex-col items-center px-5 text-label md:justify-center md:px-6 md:py-16"
+      className="relative isolate flex min-h-[100svh] flex-col items-center px-5 text-label md:justify-center md:px-6 md:py-16"
       style={{
         paddingTop: 'max(env(safe-area-inset-top), 16px)',
         paddingBottom: 'max(env(safe-area-inset-bottom), 24px)'
       }}
     >
+      <div className="auth-aurora" aria-hidden>
+        <span />
+        <span />
+        <span />
+      </div>
+
       <Button
         size="lg"
         icon={theme === 'dark' ? <Sun /> : <Moon />}
@@ -157,9 +144,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
         className="!absolute right-4 top-4 md:right-6 md:top-6"
       />
 
-      <div className="flex w-full max-w-sm flex-1 flex-col md:flex-none md:rounded-[32px] md:bg-card md:p-8 md:[corner-shape:squircle]">
+      <div className="flex w-full max-w-sm flex-1 flex-col md:flex-none md:rounded-[32px] md:bg-card/70 md:p-8 md:backdrop-blur-2xl md:[corner-shape:squircle]">
         <div className="flex flex-1 flex-col items-center justify-center pb-8 pt-16 text-center md:flex-none md:pt-0">
-          <span className="mb-5 grid size-[72px] place-items-center rounded-[18px] bg-label text-bg [corner-shape:squircle]">
+          <span className="mb-5 grid size-[72px] place-items-center rounded-[18px] bg-linear-to-br from-accent to-[#5e5ce6] text-white shadow-[0_12px_40px_-8px] shadow-accent/50 [corner-shape:squircle]">
             <Check className="size-9" strokeWidth={2.75} aria-hidden />
           </span>
           <h1 className="text-title-1">Habits</h1>
@@ -176,20 +163,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
             ]}
             onValueChange={handleAccessModeChange}
             className="mb-1 self-center"
+            // Los segmentos miden 84px por defecto: "Iniciar sesión" no cabe en negrita.
+            style={{ '--lg-tab-width': '112px' } as React.CSSProperties}
           />
-
-          <Button size="lg" icon={<Apple className="fill-current" />} disabled={busy} loading={appleLoading} onClick={handleAppleSignIn} className="w-full">
-            Continuar con Apple
-          </Button>
-          <Button size="lg" icon={<GoogleMark />} disabled={busy} loading={googleLoading} onClick={handleGoogleSignIn} className="w-full">
-            Continuar con Google
-          </Button>
-
-          <div className="flex items-center gap-3 py-1" aria-hidden>
-            <span className="h-px flex-1 scale-y-50 bg-separator" />
-            <span className="text-footnote text-label-2">o con correo</span>
-            <span className="h-px flex-1 scale-y-50 bg-separator" />
-          </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
             <Input
@@ -231,6 +207,16 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
               {isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
             </Button>
           </form>
+
+          <div className="flex items-center gap-3 py-1" aria-hidden>
+            <span className="h-px flex-1 scale-y-50 bg-separator" />
+            <span className="text-footnote text-label-2">o</span>
+            <span className="h-px flex-1 scale-y-50 bg-separator" />
+          </div>
+
+          <Button size="lg" icon={<GoogleMark />} disabled={busy} loading={googleLoading} onClick={handleGoogleSignIn} className="w-full">
+            Continuar con Google
+          </Button>
         </div>
       </div>
     </main>

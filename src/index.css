@@ -183,6 +183,30 @@ html::-webkit-scrollbar {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+/* Login: manchas de color difuminadas que se mueven lento; el vidrio de glisse las refracta. */
+.auth-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.auth-aurora > span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  opacity: 0.45;
+  animation: auth-drift 16s ease-in-out infinite alternate;
+}
+.dark .auth-aurora > span { opacity: 0.38; }
+.auth-aurora > span:nth-child(1) { width: 420px; height: 420px; top: -140px; left: -150px; background: var(--ios-accent); }
+.auth-aurora > span:nth-child(2) { width: 360px; height: 360px; top: 60px; right: -170px; background: #5e5ce6; animation-delay: -6s; animation-duration: 20s; }
+.auth-aurora > span:nth-child(3) { width: 380px; height: 380px; bottom: -160px; left: 15%; background: var(--ios-orange); animation-delay: -11s; animation-duration: 24s; }
+@keyframes auth-drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(40px, 60px) scale(1.15); }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -190,5 +214,6 @@ html::-webkit-scrollbar {
 .animate-fadeIn { animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   .animate-fadeIn { animation: none; }
+  .auth-aurora > span { animation: none; }
   button.ios-row { transition: none; }
 }
