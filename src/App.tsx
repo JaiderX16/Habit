@@ -35,7 +35,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase';
 import type { Habit, Logs, Signal } from './utils/types';
 import { AuthView } from './components/AuthView';
 import { useTheme } from './lib/use-theme';
-import { usePro } from './lib/pro';
+import { inTrial, usePro } from './lib/pro';
 import { ProView } from './components/ProView';
 import { CheckCircle, Section, Tiles } from './components/ios';
 import { TasksView } from './components/TasksView';
@@ -300,8 +300,10 @@ create table if not exists public.subscriptions (
   resource_id text not null,
   interval text,
   next_payment_date timestamptz,
+  trial_ends_at timestamptz,
   updated_at timestamptz default now()
 );
+alter table public.subscriptions add column if not exists trial_ends_at timestamptz;
 
 alter table public.subscriptions enable row level security;
 
@@ -1628,9 +1630,10 @@ export default function App() {
             logs={logs}
             userId={currentUser.id}
             email={currentUser.email ?? ''}
+            sub={pro.sub}
             onError={(message) => setToast({ type: 'error', message })}
-            onPaid={() => {
-              setToast({ type: 'success', message: '¡Listo! Ya tienes Habits Pro.' });
+            onSuccess={(message) => {
+              setToast({ type: 'success', message });
               pro.refresh();
             }}
           />
@@ -1645,7 +1648,7 @@ export default function App() {
                   <Crown aria-hidden />
                 </span>
                 <span className="flex-1">Habits Pro</span>
-                <span className="text-label-2">{pro.isPro ? 'Activo' : 'Gratis'}</span>
+                <span className="text-label-2">{pro.isPro ? (inTrial(pro.sub) ? 'Prueba' : 'Activo') : 'Gratis'}</span>
                 <ChevronRight className="size-5 text-label-3" aria-hidden />
               </button>
             </Section>

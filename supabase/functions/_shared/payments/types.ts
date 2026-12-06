@@ -18,6 +18,8 @@ export interface CheckoutInput {
   email?: string;
   /** Token de tarjeta del Card Payment Brick: la suscripción queda autorizada sin salir de la app. */
   cardToken?: string;
+  /** Días gratis antes del primer cobro (solo tarjeta). */
+  trialDays?: number;
   /** URL base de tu app (ej. https://miapp.com). Se usa para back_urls. */
   origin: string;
   successPath?: string; // default /success

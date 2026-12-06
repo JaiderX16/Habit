@@ -1,13 +1,26 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { Check, Compass, Crown, CreditCard, Lock, Smartphone, Sparkles } from 'lucide-react';
-import { Button, SegmentedControl, Spinner } from '../../glisse/src';
+import { BadgeCheck, CalendarClock, Check, Compass, Crown, CreditCard, Lock, Smartphone, Sparkles } from 'lucide-react';
+import { Button, Dialog, SegmentedControl, Spinner } from '../../glisse/src';
+import { Section } from './ios';
 import type { Habit, Logs } from '../utils/types';
 // Misma clave que App.tsx: YYYY-MM-DD en hora local.
 const formatDateKey = (d: Date) => d.toLocaleDateString('sv-SE');
 import { PHILOSOPHIES, type PathContext } from '../utils/philosophies';
-import { MP_PUBLIC_KEY, PRO_PRICES, startCheckout, subscribeWithCard, type ProInterval, type ProMethod } from '../lib/pro';
+import {
+  cancelSubscription,
+  inTrial,
+  MP_PUBLIC_KEY,
+  PRO_PRICES,
+  startCheckout,
+  subscribeWithCard,
+  TRIAL_DAYS,
+  type ProInterval,
+  type ProMethod,
+  type Subscription
+} from '../lib/pro';
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+const longDate = (iso: string) => new Date(iso).toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
 
 interface Props {
   isPro: boolean;
@@ -16,11 +29,13 @@ interface Props {
   logs: Logs;
   userId: string;
   email: string;
+  sub: Subscription | null;
   onError: (message: string) => void;
-  onPaid: () => void;
+  /** Tras pagar o cancelar: muestra el aviso y vuelve a leer la suscripción. */
+  onSuccess: (message: string) => void;
 }
 
-export function ProView({ isPro, loading, habits, logs, userId, email, onError, onPaid }: Props) {
+export function ProView({ isPro, loading, habits, logs, userId, email, sub, onError, onSuccess }: Props) {
   if (loading) {
     return (
       <div className="grid place-items-center py-16">
@@ -28,10 +43,28 @@ export function ProView({ isPro, loading, habits, logs, userId, email, onError, 
       </div>
     );
   }
-  return isPro ? <PathView habits={habits} logs={logs} userId={userId} /> : <Paywall email={email} onError={onError} onPaid={onPaid} />;
+  return isPro ? (
+    <>
+      <PathView habits={habits} logs={logs} userId={userId} />
+      {sub && <SubscriptionSection sub={sub} onError={onError} onSuccess={onSuccess} />}
+    </>
+  ) : (
+    // Sin fila previa hay prueba gratis; quien ya se suscribió alguna vez no la repite (lo decide el servidor).
+    <Paywall email={email} trial={!sub} onError={onError} onSuccess={onSuccess} />
+  );
 }
 
-function Paywall({ email, onError, onPaid }: { email: string; onError: (message: string) => void; onPaid: () => void }) {
+function Paywall({
+  email,
+  trial,
+  onError,
+  onSuccess
+}: {
+  email: string;
+  trial: boolean;
+  onError: (message: string) => void;
+  onSuccess: (message: string) => void;
+}) {
   const [plan, setPlan] = useState<ProInterval>('year');
   const [busy, setBusy] = useState<ProMethod | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
@@ -93,20 +126,22 @@ function Paywall({ email, onError, onPaid }: { email: string; onError: (message:
         <p className="text-center">
           <span className="text-title-2 tabular-nums">{soles(PRO_PRICES[plan])}</span>
           <span className="text-subhead text-label-2"> / {plan === 'year' ? 'año' : 'mes'}</span>
+          {trial && <span className="block text-footnote text-accent">{TRIAL_DAYS} días gratis con tarjeta, luego se cobra</span>}
           {plan === 'year' && <span className="block text-footnote text-green">Ahorras {saving} % frente al mensual</span>}
         </p>
         {cardOpen ? (
-          <CardForm key={plan} interval={plan} email={email} onError={onError} onPaid={onPaid} />
+          <CardForm key={plan} interval={plan} email={email} onError={onError} onSuccess={onSuccess} />
         ) : (
           <Button variant="filled" size="lg" className="w-full" icon={<CreditCard />} loading={busy === 'card'} disabled={!!busy} onClick={() => pay('card')}>
-            Suscribirme con tarjeta
+            {trial ? `Probar ${TRIAL_DAYS} días gratis` : 'Suscribirme con tarjeta'}
           </Button>
         )}
         <Button size="lg" className="w-full" icon={<Smartphone />} loading={busy === 'yape'} disabled={!!busy} onClick={() => pay('yape')}>
           Pagar con Yape
         </Button>
         <p className="ios-section-footer">
-          Tarjeta: se renueva cada {plan === 'year' ? 'año' : 'mes'} y puedes cancelarla desde Mercado Pago. Yape: pago único por{' '}
+          Tarjeta: {trial ? `no se cobra nada durante ${TRIAL_DAYS} días; ` : ''}se renueva cada {plan === 'year' ? 'año' : 'mes'} y la
+          cancelas cuando quieras desde la app. Yape: pago único por{' '}
           {plan === 'year' ? '1 año' : '1 mes'}. Pagos procesados por Mercado Pago.
         </p>
       </section>
@@ -134,7 +169,17 @@ const loadMercadoPago = () =>
   }));
 
 /** Card Payment Brick: la tarjeta se escribe aquí y Mercado Pago la tokeniza; los datos nunca pasan por nuestro servidor. */
-function CardForm({ interval, email, onError, onPaid }: { interval: ProInterval; email: string; onError: (m: string) => void; onPaid: () => void }) {
+function CardForm({
+  interval,
+  email,
+  onError,
+  onSuccess
+}: {
+  interval: ProInterval;
+  email: string;
+  onError: (m: string) => void;
+  onSuccess: (m: string) => void;
+}) {
   const id = `mp-card-${useId().replace(/:/g, '')}`;
   const [ready, setReady] = useState(false);
 
@@ -153,10 +198,14 @@ function CardForm({ interval, email, onError, onPaid }: { interval: ProInterval;
             onReady: () => setReady(true),
             // Si la promesa falla, el Brick deja el formulario listo para reintentar.
             onSubmit: ({ token }: { token: string }) =>
-              subscribeWithCard(interval, token).then(onPaid, (e) => {
-                onError(e instanceof Error ? e.message : 'No se pudo completar el pago.');
-                throw e;
-              }),
+              subscribeWithCard(interval, token).then(
+                ({ trialDays }) =>
+                  onSuccess(trialDays ? `Prueba gratis activada: ${trialDays} días sin costo.` : '¡Listo! Ya tienes Habits Pro.'),
+                (e) => {
+                  onError(e instanceof Error ? e.message : 'No se pudo completar el pago.');
+                  throw e;
+                }
+              ),
             onError: (e: unknown) => console.error('card brick', e)
           }
         })
@@ -178,6 +227,121 @@ function CardForm({ interval, email, onError, onPaid }: { interval: ProInterval;
       )}
       <div id={id} />
     </div>
+  );
+}
+
+/** Estado de la suscripción y cancelación. */
+function SubscriptionSection({
+  sub,
+  onError,
+  onSuccess
+}: {
+  sub: Subscription;
+  onError: (m: string) => void;
+  onSuccess: (m: string) => void;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const card = sub.method !== 'yape';
+  const cancelled = sub.status === 'cancelled';
+  const trial = inTrial(sub);
+  const renews = card && !cancelled;
+  const date = sub.next_payment_date ? longDate(sub.next_payment_date) : null;
+  const until = date ? `el ${date}` : 'el final del periodo pagado';
+
+  const status = cancelled
+    ? { label: 'Cancelada', dot: 'bg-orange' }
+    : trial
+      ? { label: 'Prueba gratis', dot: 'bg-accent' }
+      : { label: 'Activa', dot: 'bg-green' };
+  const footer = cancelled
+    ? `No se te volverá a cobrar. Mantienes Pro hasta ${until}.`
+    : trial
+      ? `No se te cobra nada hasta ${until}. Si cancelas antes, no pagas.`
+      : card
+        ? `Se renueva cada ${sub.interval === 'year' ? 'año' : 'mes'}. Puedes cancelar cuando quieras.`
+        : 'Pago único con Yape: no se renueva solo.';
+
+  const cancel = async () => {
+    setBusy(true);
+    try {
+      await cancelSubscription();
+      setConfirm(false);
+      onSuccess('Suscripción cancelada. No se te volverá a cobrar.');
+    } catch (e) {
+      onError(e instanceof Error ? e.message : 'No se pudo cancelar.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Section title="Suscripción" footer={footer}>
+        <div className="ios-row">
+          <span className="ios-icon text-orange">
+            <Crown aria-hidden />
+          </span>
+          <span className="flex-1">Plan</span>
+          <span className="text-label-2 tabular-nums">
+            {sub.interval ? `${sub.interval === 'year' ? 'Anual' : 'Mensual'} · ${soles(PRO_PRICES[sub.interval])}` : 'Habits Pro'}
+          </span>
+        </div>
+        <div className="ios-row">
+          <span className="ios-icon">
+            <BadgeCheck aria-hidden />
+          </span>
+          <span className="flex-1">Estado</span>
+          <span className="flex items-center gap-2 text-label-2">
+            <span className={`size-2 rounded-full ${status.dot}`} />
+            {status.label}
+          </span>
+        </div>
+        {date && (
+          <div className="ios-row">
+            <span className="ios-icon">
+              <CalendarClock aria-hidden />
+            </span>
+            <span className="flex-1">{renews ? (trial ? 'Primer cobro' : 'Próximo cobro') : 'Pro hasta'}</span>
+            <span className="text-label-2">{date}</span>
+          </div>
+        )}
+        <div className="ios-row">
+          <span className="ios-icon">{card ? <CreditCard aria-hidden /> : <Smartphone aria-hidden />}</span>
+          <span className="flex-1">Método de pago</span>
+          <span className="text-label-2">{card ? 'Tarjeta' : 'Yape'}</span>
+        </div>
+      </Section>
+
+      {renews && (
+        <div className="ios-group">
+          <button type="button" onClick={() => setConfirm(true)} className="ios-row justify-center text-red">
+            Cancelar suscripción
+          </button>
+        </div>
+      )}
+
+      <Dialog
+        open={confirm}
+        onOpenChange={(open) => !busy && setConfirm(open)}
+        title="¿Cancelar Habits Pro?"
+        description={
+          trial
+            ? `No se te cobrará nada. Sigues con Pro hasta ${until}.`
+            : `No se te volverá a cobrar. Mantienes Pro hasta ${until}.`
+        }
+        actions={
+          <>
+            <Button disabled={busy} onClick={() => setConfirm(false)}>
+              Volver
+            </Button>
+            <Button destructive loading={busy} onClick={cancel}>
+              Cancelar suscripción
+            </Button>
+          </>
+        }
+      />
+    </>
   );
 }
 

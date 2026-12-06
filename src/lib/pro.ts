@@ -6,14 +6,29 @@ import { supabase } from './supabase';
 export const PRO_FREE_FOR_ALL = false;
 
 export const PRO_PRICES = { month: 4.9, year: 39 } as const;
+// Solo para mostrar; quien decide si hay prueba es supabase/functions/checkout (primera suscripción con tarjeta).
+export const TRIAL_DAYS = 7;
 export type ProInterval = keyof typeof PRO_PRICES;
 export type ProMethod = 'card' | 'yape';
 
-type Subscription = { status: string; method: string; next_payment_date: string | null };
+export type Subscription = {
+  status: string;
+  method: string;
+  interval: ProInterval | null;
+  next_payment_date: string | null;
+  trial_ends_at: string | null;
+};
 
-// Tarjeta: activa mientras Mercado Pago la tenga 'authorized'. Yape: hasta la fecha pagada.
-export const isActive = (s: Subscription | null, now = new Date()) =>
-  !!s && s.status === 'authorized' && (s.method !== 'yape' || (!!s.next_payment_date && new Date(s.next_payment_date) > now));
+// Tarjeta: activa mientras esté 'authorized'; cancelada, hasta la fecha ya pagada. Yape: hasta la fecha pagada.
+export function isActive(s: Subscription | null, now = new Date()) {
+  if (!s) return false;
+  const paidUntil = !!s.next_payment_date && new Date(s.next_payment_date) > now;
+  if (s.method === 'yape') return s.status === 'authorized' && paidUntil;
+  return s.status === 'authorized' || (s.status === 'cancelled' && paidUntil);
+}
+
+export const inTrial = (s: Subscription | null, now = new Date()) =>
+  !!s?.trial_ends_at && new Date(s.trial_ends_at) > now;
 
 export function usePro(userId?: string) {
   const [sub, setSub] = useState<Subscription | null>(null);
@@ -23,7 +38,7 @@ export function usePro(userId?: string) {
     if (!supabase || !userId) return setLoading(false);
     const { data } = await supabase
       .from('subscriptions')
-      .select('status, method, next_payment_date')
+      .select('status, method, interval, next_payment_date, trial_ends_at')
       .eq('user_id', userId)
       .maybeSingle();
     setSub(data);
@@ -41,14 +56,14 @@ export function usePro(userId?: string) {
   return { isPro: PRO_FREE_FOR_ALL || isActive(sub), sub, loading: !PRO_FREE_FOR_ALL && loading, refresh };
 }
 
-async function invokeCheckout(body: Record<string, string>) {
+async function invokeCheckout(body: Record<string, string>, fn = 'checkout') {
   if (!supabase) throw new Error('Supabase no está configurado.');
-  const { data, error } = await supabase.functions.invoke('checkout', { body });
+  const { data, error } = await supabase.functions.invoke(fn, { body });
   if (error || !data) {
     const res = await error?.context?.json?.().catch(() => null);
     throw new Error(res?.error || 'No se pudo iniciar el pago.');
   }
-  return data as { url?: string; status?: string };
+  return data as { url?: string; status?: string; trialDays?: number };
 }
 
 export async function startCheckout(method: ProMethod, interval: ProInterval) {
@@ -62,6 +77,12 @@ export async function startCheckout(method: ProMethod, interval: ProInterval) {
 export async function subscribeWithCard(interval: ProInterval, cardToken: string) {
   const data = await invokeCheckout({ method: 'card', interval, card_token: cardToken });
   if (data.status !== 'authorized') throw new Error('La tarjeta no fue aprobada.');
+  return { trialDays: data.trialDays ?? 0 };
+}
+
+/** Cancela la tarjeta en Mercado Pago; Pro sigue hasta la fecha ya pagada. */
+export async function cancelSubscription() {
+  await invokeCheckout({}, 'cancel-subscription');
 }
 
 export const MP_PUBLIC_KEY = import.meta.env.VITE_MERCADOPAGO_PUBLIC_KEY as string | undefined;

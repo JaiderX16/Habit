@@ -16,8 +16,9 @@ Deno.serve(async (req) => {
         status: event.status,
         method: event.method,
         resource_id: event.resourceId,
-        interval: event.interval ?? null,
-        next_payment_date: event.nextPaymentDate ?? null,
+        // Solo lo que el aviso trae: un preapproval no trae interval y uno cancelado puede no traer fecha.
+        ...(event.interval && { interval: event.interval }),
+        ...(event.nextPaymentDate && { next_payment_date: event.nextPaymentDate }),
         updated_at: new Date().toISOString()
       });
       if (error) throw new Error(error.message);

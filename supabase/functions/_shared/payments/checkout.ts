@@ -31,6 +31,7 @@ export async function createCardSubscription(input: CheckoutInput): Promise<Chec
         frequency_type: 'months',
         transaction_amount: item.amount,
         currency_id: CURRENCY,
+        ...(input.trialDays && { free_trial: { frequency: input.trialDays, frequency_type: 'days' } }),
       },
       back_url: `${origin}${input.successPath ?? '/success'}`,
       payer_email: payerEmail(input.email),
