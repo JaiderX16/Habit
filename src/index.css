@@ -217,3 +217,10 @@ html::-webkit-scrollbar {
   .auth-aurora > span { animation: none; }
   button.ios-row { transition: none; }
 }
+
+/* Sidebar de glisse solo en PC: debajo de 1024px manda la TabBar. */
+@media (width < 1024px) {
+  .app-shell > .lg-sidebar {
+    display: none;
+  }
+}

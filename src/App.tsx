@@ -53,12 +53,16 @@ import {
   Sheet,
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
+  SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
   Spinner,
   Switch,
   TabBar
@@ -1047,19 +1051,26 @@ export default function App() {
     { value: 'progreso', label: 'Progreso', icon: <BarChart3 /> },
     { value: 'filosofia', label: 'Filosofía', icon: <Compass /> }
   ];
+  const userName: string =
+    currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.name || currentUser?.email?.split('@')[0] || 'Cuenta';
+  const userAvatar: string | undefined = currentUser?.user_metadata?.avatar_url || currentUser?.user_metadata?.picture;
   const selectView = (value: string) => {
     if (isView(value)) setView(value);
   };
 
   return (
-    <div className="min-h-[100svh] text-label lg:pl-[280px]">
+    <div className="min-h-[100svh] text-label">
       {isSyncing && <Progress aria-label="Sincronizando con Supabase" className="fixed inset-x-0 top-0 z-[1000] h-1" />}
 
-      {/* PC: barra lateral de glisse; móvil y tablet siguen con la TabBar. 24px = alto del header (12 de main + 12 de pt-3), así queda alineada con sus botones. */}
-      <div className="fixed inset-y-0 left-0 z-[900] hidden [--lg-sidebar-inset:24px] lg:flex">
+      {/* PC: barra lateral de glisse; móvil y tablet siguen con la TabBar (app-shell la oculta < 1024px).
+          16px del borde; en PC el header baja a 16px (lg:pt-1) para alinearse con el panel. */}
+      <SidebarProvider breakpoint={1024} className="app-shell" style={{ '--lg-sidebar-inset': '16px' } as React.CSSProperties}>
         <Sidebar aria-label="Navegación principal" value={view} onValueChange={selectView}>
           <SidebarHeader>
-            <span className="px-4 pt-2 text-title-3 font-semibold">Habits</span>
+            <div className="flex items-center justify-between">
+              <span className="px-4 text-title-3 font-semibold">Habits</span>
+              <SidebarTrigger aria-label="Mostrar u ocultar barra lateral" />
+            </div>
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>
@@ -1077,10 +1088,28 @@ export default function App() {
               </SidebarGroupContent>
             </SidebarGroup>
           </SidebarContent>
+          <SidebarFooter>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                {/* Sin value: no queda marcada, solo resalta con hover.
+                    Avatar de 30px (r 15) en fila de 44px (r 22): 22 - 15 = 7px al borde, concéntrico. */}
+                <SidebarMenuButton onClick={() => setView('ajustes')} style={{ paddingInlineStart: 7 }}>
+                  {userAvatar ? (
+                    <img src={userAvatar} alt="" referrerPolicy="no-referrer" className="size-[30px] rounded-full object-cover" />
+                  ) : (
+                    <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-accent text-subhead font-semibold text-white" aria-hidden>
+                      {userName.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span>{userName}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
         </Sidebar>
-      </div>
 
-      <main
+        <SidebarInset>
+      <div
         key={view}
         className="animate-fadeIn mx-auto flex max-w-2xl flex-col gap-8 px-5 sm:px-6"
         style={{
@@ -1088,7 +1117,7 @@ export default function App() {
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 120px)'
         }}
       >
-        <header className="flex items-end justify-between gap-3 px-1 pt-3">
+        <header className="flex items-end justify-between gap-3 px-1 pt-3 lg:pt-1">
           <div className="min-w-0">
             <h1 className="text-large-title">{VIEW_TITLES[view]}</h1>
           </div>
@@ -1101,6 +1130,7 @@ export default function App() {
               style={BUTTON_48}
               icon={<UserIcon />}
               aria-label="Ajustes y cuenta"
+              className="lg:!hidden"
               aria-pressed={view === 'ajustes'}
               onClick={() => setView('ajustes')}
             />
@@ -1663,7 +1693,9 @@ export default function App() {
             {signOutGroup}
           </>
         )}
-      </main>
+      </div>
+        </SidebarInset>
+      </SidebarProvider>
 
       <nav
         aria-label="Navegación principal"

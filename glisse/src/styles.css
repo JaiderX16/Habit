@@ -2747,17 +2747,17 @@ button.lg-sheet-handle:focus-visible {
   --lg-sidebar-span: var(--lg-sidebar-width, 240px);
   --lg-sidebar-slide: calc(var(--lg-sidebar-span) + var(--lg-sidebar-inset, 0px) + 1px);
   --lg-sidebar-trigger-at: max(
-    var(--lg-sidebar-trigger-offset, calc(var(--lg-sidebar-inset, 0px) + 8px)),
-    calc(var(--lg-sidebar-inset, 0px) + var(--lg-sidebar-span) - 44px - var(--lg-sidebar-gone) * var(--lg-sidebar-slide))
+    var(--lg-sidebar-trigger-offset, var(--lg-sidebar-inset, 0px)),
+    calc(var(--lg-sidebar-inset, 0px) + var(--lg-sidebar-span) - 56px - var(--lg-sidebar-gone) * var(--lg-sidebar-slide))
   );
   position: absolute;
   z-index: 1;
-  inset-block: calc(var(--lg-sidebar-inset, 0px) + 8px);
+  inset-block: calc(var(--lg-sidebar-inset, 0px) + 20px);
   inset-inline-start: var(--lg-sidebar-trigger-at);
   display: flex;
   align-items: flex-start;
   pointer-events: none;
-  transition: --lg-sidebar-gone var(--lg-sidebar-ease);
+  transition: --lg-sidebar-gone var(--lg-sidebar-ease), inset-block var(--lg-sidebar-ease);
 }
 
 .lg-sidebar[data-side="end"] > .lg-sidebar-bar {
@@ -2771,6 +2771,7 @@ button.lg-sheet-handle:focus-visible {
 
 .lg-sidebar[data-state="collapsed"]:is([data-collapsible="offcanvas"], [data-mobile]) > .lg-sidebar-bar {
   --lg-sidebar-gone: 1;
+  inset-block: var(--lg-sidebar-inset, 0px);
 }
 
 /* Down to its icons the panel keeps it, in the middle of the rail. */
@@ -2787,11 +2788,15 @@ button.lg-sheet-handle:focus-visible {
 }
 
 /* Down a page that scrolls under the panel, it stays in the panel's corner. */
+/* A circle concentric with the panel corner: 38px radius - 18px = 20px in. */
 .lg-sidebar-bar > .lg-sidebar-trigger {
   position: sticky;
-  top: calc(var(--lg-sidebar-inset, 0px) + 8px);
+  top: calc(var(--lg-sidebar-inset, 0px) + 20px);
   width: 36px;
   height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  corner-shape: round;
   pointer-events: auto;
 }
 
@@ -2817,8 +2822,11 @@ button.lg-sheet-handle:focus-visible {
 .lg-sidebar-trigger-slot {
   flex: none;
   align-self: flex-end;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
+  /* Where the trigger sits: 20px in from the panel corner, past the 16px padding. */
+  margin-block-start: 4px;
+  margin-inline-end: -4px;
 }
 
 /* What the content's leading edge keeps clear for it once the panel's gone:
@@ -2930,7 +2938,7 @@ button.lg-sheet-handle:focus-visible {
   box-sizing: border-box;
   width: var(--lg-sidebar-width, 240px);
   max-height: calc(100svh - 2 * var(--lg-sidebar-inset, 0px));
-  border-radius: var(--lg-sidebar-radius, 28px);
+  border-radius: var(--lg-sidebar-radius, 38px); /* concentric: a 44px row (r 22) + 16px padding */
   color: var(--lg-foreground);
   font-size: 13px;
   line-height: 1.25;
@@ -3028,7 +3036,7 @@ button.lg-sheet-handle:focus-visible {
   flex: none;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
+  padding: 16px;
 }
 
 .lg-sidebar-content {
@@ -3037,7 +3045,7 @@ button.lg-sheet-handle:focus-visible {
   flex-direction: column;
   gap: 14px;
   min-height: 0;
-  padding: 12px;
+  padding: 16px;
   overflow: hidden auto;
   overscroll-behavior: contain;
   /* Where scrollbars always show, a thumb on the glass: no track of the page's colour down the panel. */
@@ -4138,4 +4146,11 @@ button.lg-sheet-handle:focus-visible {
 /* A segmented control's track is that layer too, grey enough there for its thumb. */
 .lg-segmented > .lg-tab-bar-glass[data-within] {
   background-image: var(--lg-rim, none);
+}
+
+/* Out of the panel it's a window button: 48px, at the window's inset. */
+.lg-sidebar[data-state="collapsed"]:is([data-collapsible="offcanvas"], [data-mobile]) > .lg-sidebar-bar > .lg-sidebar-trigger {
+  top: var(--lg-sidebar-inset, 0px);
+  width: 48px;
+  height: 48px;
 }
