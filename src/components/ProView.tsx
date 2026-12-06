@@ -1,9 +1,25 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, CalendarClock, Check, Compass, Crown, CreditCard, KeyRound, Lock, Smartphone, Sparkles } from 'lucide-react';
-import { Button, Dialog, Input, SegmentedControl, Select, Sheet, Spinner, type SelectItem } from '../../glisse/src';
+import {
+  BadgeCheck,
+  CalendarClock,
+  CalendarDays,
+  Check,
+  Compass,
+  Crown,
+  CreditCard,
+  KeyRound,
+  Lock,
+  NotebookPen,
+  RotateCcw,
+  Smartphone,
+  Sparkles,
+  Target,
+  TrendingUp
+} from 'lucide-react';
+import { Button, Dialog, Input, Progress, SegmentedControl, Select, Sheet, Spinner, type SelectItem } from '../../glisse/src';
 // Para que el campo seguro de Mercado Pago tenga el mismo vidrio que un Input de glisse.
 import { useRefraction } from '../../glisse/src/internal/refraction';
-import { Section } from './ios';
+import { CheckCircle, Section, Tiles } from './ios';
 import type { Habit, Logs } from '../utils/types';
 // Misma clave que App.tsx: YYYY-MM-DD en hora local.
 const formatDateKey = (d: Date) => d.toLocaleDateString('sv-SE');
@@ -38,6 +54,7 @@ interface Props {
 }
 
 export function ProView({ isPro, loading, habits, logs, userId, sub, onError, onSuccess }: Props) {
+  const ctx = usePathContext(habits, logs);
   if (loading) {
     return (
       <div className="grid place-items-center py-16">
@@ -47,20 +64,22 @@ export function ProView({ isPro, loading, habits, logs, userId, sub, onError, on
   }
   return isPro ? (
     <>
-      <PathView habits={habits} logs={logs} userId={userId} />
+      <PathView ctx={ctx} userId={userId} />
       {sub && <SubscriptionSection sub={sub} onError={onError} onSuccess={onSuccess} />}
     </>
   ) : (
     // Sin fila previa hay prueba gratis; quien ya se suscribió alguna vez no la repite (lo decide el servidor).
-    <Paywall trial={!sub} onError={onError} onSuccess={onSuccess} />
+    <Paywall ctx={ctx} trial={!sub} onError={onError} onSuccess={onSuccess} />
   );
 }
 
 function Paywall({
+  ctx,
   trial,
   onError,
   onSuccess
 }: {
+  ctx: PathContext;
   trial: boolean;
   onError: (message: string) => void;
   onSuccess: (message: string) => void;
@@ -88,29 +107,65 @@ function Paywall({
         <span className="ios-icon mb-3 !size-14 !rounded-2xl text-orange">
           <Crown className="!size-7" aria-hidden />
         </span>
-        <p className="text-title-2">Habits Pro</p>
+        <p className="text-title-2">Tu coach de hábitos</p>
         <p className="text-subhead text-label-2">
-          No solo registres hábitos: sigue una filosofía. Consejos diarios con tus datos y un diario guiado.
+          Registrar no basta. Pro lee tus datos, te dice qué hacer hoy y te guía con un plan de 7 días.
         </p>
       </div>
 
-      <section>
-        <h2 className="ios-section-header">Filosofías incluidas</h2>
-        <ul className="ios-group">
+      <Section title="Lo que Pro ve en tus datos" footer="Calculado con tus registros. Con Pro lo ves todo, cada día.">
+        <div className="ios-row !items-start">
+          <span className="ios-icon text-accent">
+            <CalendarDays aria-hidden />
+          </span>
+          <p className="flex-1 text-subhead">
+            {ctx.bestDay
+              ? `Tu mejor día es el ${ctx.bestDay.name}: completas el ${ctx.bestDay.pct} % de tus hábitos.`
+              : 'Registra unos días y Pro te dirá qué día de la semana rindes más.'}
+          </p>
+        </div>
+        {[
+          ctx.weakest ? `“${ctx.weakest.title}” es el hábito que más se te cae. Esto es lo que te conviene hacer hoy…` : 'Tu hábito más frágil y qué hacer con él hoy…',
+          `Esta semana vas al ${ctx.weekPct} %. Tu plan para la próxima empieza por…`
+        ].map((t) => (
+          <div key={t} className="ios-row !items-start">
+            <span className="ios-icon">
+              <Lock aria-hidden />
+            </span>
+            <p className="flex-1 select-none text-subhead blur-[5px]" aria-hidden>
+              {t}
+            </p>
+            <span className="sr-only">Disponible con Pro</span>
+          </div>
+        ))}
+      </Section>
+
+      <Section title="Qué incluye">
+        {[
+          { icon: <Target aria-hidden />, title: 'Programas de 7 días', text: 'Un paso concreto cada día, según la filosofía que elijas.' },
+          { icon: <Sparkles aria-hidden />, title: 'Coach diario', text: 'Un consejo con tus datos reales: qué hacer hoy y por qué.' },
+          { icon: <TrendingUp aria-hidden />, title: 'Informe semanal', text: 'Tu mejor día, tu hábito más constante y el que hay que reforzar.' },
+          { icon: <NotebookPen aria-hidden />, title: 'Diario guiado', text: 'Una pregunta cada día y el historial de lo que escribiste.' }
+        ].map((b) => (
+          <div key={b.title} className="ios-row !items-start">
+            <span className="ios-icon text-accent">{b.icon}</span>
+            <div className="min-w-0 flex-1">
+              <p>{b.title}</p>
+              <p className="text-footnote text-label-2">{b.text}</p>
+            </div>
+          </div>
+        ))}
+      </Section>
+
+      <Section title={`${PHILOSOPHIES.length} filosofías para elegir`}>
+        <div className="flex flex-wrap gap-2 p-4">
           {PHILOSOPHIES.map((p) => (
-            <li key={p.id} className="ios-row">
-              <span className="ios-icon">
-                <Compass aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate">{p.name}</p>
-                <p className="truncate text-footnote text-label-2">{p.origin}</p>
-              </div>
-              <Lock className="size-4 shrink-0 text-label-3" aria-label="Pro" />
-            </li>
+            <span key={p.id} className="rounded-full bg-fill px-3 py-1.5 text-footnote">
+              {p.name}
+            </span>
           ))}
-        </ul>
-      </section>
+        </div>
+      </Section>
 
       <section className="flex flex-col gap-3">
         <SegmentedControl
@@ -601,16 +656,12 @@ const readJSON = <T,>(key: string, fallback: T): T => {
   }
 };
 
-function PathView({ habits, logs, userId }: { habits: Habit[]; logs: Logs; userId: string }) {
-  const philosophyKey = `habits-philosophy_${userId}`;
-  // shortcut: el diario vive solo en este dispositivo; pasar a una tabla de Supabase si hay que sincronizarlo.
-  const journalKey = `habits-journal_${userId}`;
-  const [activeId, setActiveId] = useState(() => readJSON(philosophyKey, 'kaizen'));
-  const [journal, setJournal] = useState<Record<string, string>>(() => readJSON(journalKey, {}));
-  const active = PHILOSOPHIES.find((p) => p.id === activeId) ?? PHILOSOPHIES[0];
-  const todayKey = formatDateKey(new Date());
+const shortDate = (key: string) =>
+  new Date(`${key}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' });
 
-  const ctx = useMemo<PathContext>(() => {
+/** Todo lo que Pro calcula con los registros: consejo, informe y vista previa del paywall. */
+function usePathContext(habits: Habit[], logs: Logs): PathContext {
+  return useMemo<PathContext>(() => {
     const days = (n: number, offset = 0) =>
       Array.from({ length: n }, (_, i) => {
         const d = new Date();
@@ -618,7 +669,7 @@ function PathView({ habits, logs, userId }: { habits: Habit[]; logs: Logs; userI
         return formatDateKey(d);
       });
     const done = (k: string, h: Habit) => Boolean(logs[k]?.[h.id]);
-    const pct = (keys: string[]) => {
+    const pctOf = (keys: string[]) => {
       const total = keys.length * habits.length;
       const hits = keys.reduce((s, k) => s + habits.filter((h) => done(k, h)).length, 0);
       return total ? Math.round((hits / total) * 100) : 0;
@@ -626,57 +677,195 @@ function PathView({ habits, logs, userId }: { habits: Habit[]; logs: Logs; userI
     const [today, yesterday] = days(2);
     const week = days(7);
     const rate = (h: Habit) => week.filter((k) => done(k, h)).length;
+
+    // Mejor día de la semana en las últimas 4 semanas; solo si hay registros.
+    const byWeekday = new Map<number, string[]>();
+    for (const k of days(28)) {
+      const wd = new Date(`${k}T12:00:00`).getDay();
+      byWeekday.set(wd, [...(byWeekday.get(wd) ?? []), k]);
+    }
+    let bestDay: PathContext['bestDay'] = null;
+    for (const [wd, keys] of byWeekday) {
+      const pct = pctOf(keys);
+      if (pct > 0 && (!bestDay || pct > bestDay.pct)) {
+        const name = new Date(2024, 0, 7 + wd).toLocaleDateString('es-PE', { weekday: 'long' }); // 7-ene-2024 fue domingo
+        bestDay = { name, pct };
+      }
+    }
+    const strongest = habits.length ? habits.reduce((a, b) => (rate(b) > rate(a) ? b : a)) : null;
+
     return {
       habits,
       doneToday: habits.filter((h) => done(today, h)),
       pendingToday: habits.filter((h) => !done(today, h)),
       missedTwice: habits.filter((h) => !done(yesterday, h) && !done(today, h)),
       weakest: habits.length ? habits.reduce((a, b) => (rate(b) < rate(a) ? b : a)) : null,
-      weekPct: pct(week),
-      prevWeekPct: pct(days(7, 7)),
-      activeDays30: days(30).filter((k) => habits.some((h) => done(k, h))).length
+      strongest: strongest && rate(strongest) > 0 ? strongest : null,
+      weekPct: pctOf(week),
+      prevWeekPct: pctOf(days(7, 7)),
+      activeDays30: days(30).filter((k) => habits.some((h) => done(k, h))).length,
+      activeDays7: week.filter((k) => habits.some((h) => done(k, h))).length,
+      bestDay
     };
   }, [habits, logs]);
+}
 
+type ProgramState = { start: string; done: number[] };
+const daysBetween = (from: string, to: string) =>
+  Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 864e5);
+
+function PathView({ ctx, userId }: { ctx: PathContext; userId: string }) {
+  const philosophyKey = `habits-philosophy_${userId}`;
+  // shortcut: diario y programas viven solo en este dispositivo; pasar a Supabase si hay que sincronizarlos.
+  const journalKey = `habits-journal_${userId}`;
+  const programKey = `habits-program_${userId}`;
+  const [activeId, setActiveId] = useState(() => readJSON(philosophyKey, 'kaizen'));
+  const [journal, setJournal] = useState<Record<string, string>>(() => readJSON(journalKey, {}));
+  const [programs, setPrograms] = useState<Record<string, ProgramState>>(() => readJSON(programKey, {}));
+  const active = PHILOSOPHIES.find((p) => p.id === activeId) ?? PHILOSOPHIES[0];
+  const todayKey = formatDateKey(new Date());
+
+  const save = (key: string, value: unknown) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // almacenamiento lleno o bloqueado: queda en pantalla
+    }
+  };
   const choose = (id: string) => {
     setActiveId(id);
-    localStorage.setItem(philosophyKey, JSON.stringify(id));
+    save(philosophyKey, id);
   };
   const write = (text: string) => {
     const next = { ...journal, [todayKey]: text };
     setJournal(next);
-    try {
-      localStorage.setItem(journalKey, JSON.stringify(next));
-    } catch {
-      // almacenamiento lleno o bloqueado: el texto queda en pantalla
-    }
+    save(journalKey, next);
   };
+  const setProgram = (state: ProgramState | null) => {
+    const next = { ...programs };
+    if (state) next[active.id] = state;
+    else delete next[active.id];
+    setPrograms(next);
+    save(programKey, next);
+  };
+
+  const program = programs[active.id];
+  const dayIndex = program ? daysBetween(program.start, todayKey) : -1; // 0 = primer día
+  const finished = !!program && program.done.length === active.program.length;
+  const toggleStep = (i: number) =>
+    program &&
+    setProgram({ ...program, done: program.done.includes(i) ? program.done.filter((d) => d !== i) : [...program.done, i] });
+
+  const delta = ctx.weekPct - ctx.prevWeekPct;
+  const past = Object.entries(journal)
+    .filter(([k, t]) => k !== todayKey && t.trim())
+    .sort(([a], [b]) => b.localeCompare(a));
+  const written = past.length + (journal[todayKey]?.trim() ? 1 : 0);
 
   return (
     <>
       <section>
-        <h2 className="ios-section-header">{active.name}</h2>
+        <h2 className="ios-section-header">{active.name} · hoy</h2>
         <div className="ios-group">
-          <div className="ios-row flex-col !items-start !gap-1">
-            <span className="flex items-center gap-2 text-headline">
-              <Sparkles className="size-4 shrink-0 text-accent" aria-hidden />
-              Hoy
+          <div className="ios-row !items-start">
+            <span className="ios-icon text-accent">
+              <Sparkles aria-hidden />
             </span>
-            <p className="text-subhead">{active.insight(ctx)}</p>
-          </div>
-          <div className="ios-row flex-col !items-start !gap-2">
-            <p className="text-subhead text-label-2">{active.idea}</p>
-            <ul className="flex flex-col gap-1.5">
-              {active.practices.map((t) => (
-                <li key={t} className="flex items-start gap-2 text-subhead">
-                  <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                  {t}
-                </li>
-              ))}
-            </ul>
+            <div className="min-w-0 flex-1">
+              <p className="text-headline">Tu coach</p>
+              <p className="text-subhead">{active.insight(ctx)}</p>
+            </div>
           </div>
         </div>
       </section>
+
+      <Section
+        title={`Programa de ${active.program.length} días`}
+        footer={
+          program
+            ? finished
+              ? undefined
+              : 'Marca cada paso cuando lo hagas. Puedes ponerte al día con los pasos anteriores.'
+            : active.idea
+        }
+      >
+        {!program ? (
+          <div className="flex flex-col items-center gap-3 px-6 py-6 text-center">
+            <p className="text-subhead text-label-2">Un paso concreto por día para aplicar {active.name} a tus hábitos.</p>
+            <Button variant="filled" size="lg" icon={<Target />} onClick={() => setProgram({ start: todayKey, done: [] })}>
+              Empezar hoy
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2 px-4 py-3.5">
+              <div className="flex items-baseline justify-between">
+                <span className="text-headline">
+                  {finished ? '¡Programa completado!' : `Día ${Math.min(dayIndex + 1, active.program.length)} de ${active.program.length}`}
+                </span>
+                <span className="text-footnote text-label-2 tabular-nums">
+                  {program.done.length}/{active.program.length}
+                </span>
+              </div>
+              <Progress value={program.done.length} max={active.program.length} aria-label="Avance del programa" style={{ maxWidth: 'none' }} />
+            </div>
+            {active.program.map((step, i) => {
+              const open = i <= dayIndex;
+              const isDone = program.done.includes(i);
+              return (
+                <div key={i} className={`ios-row ${open ? '' : 'opacity-40'}`} aria-current={i === dayIndex ? 'step' : undefined}>
+                  <span className={`w-12 shrink-0 text-footnote tabular-nums ${i === dayIndex ? 'text-accent' : 'text-label-2'}`}>Día {i + 1}</span>
+                  <p className={`min-w-0 flex-1 text-subhead ${isDone ? 'text-label-2 line-through' : ''}`}>{step}</p>
+                  {open ? (
+                    <CheckCircle done={isDone} label={`${isDone ? 'Desmarcar' : 'Marcar'} día ${i + 1}`} onClick={() => toggleStep(i)} />
+                  ) : (
+                    <Lock className="size-4 shrink-0 text-label-3" aria-label="Aún no" />
+                  )}
+                </div>
+              );
+            })}
+            {(finished || dayIndex >= active.program.length) && (
+              <button type="button" className="ios-row justify-center text-accent" onClick={() => setProgram({ start: todayKey, done: [] })}>
+                <RotateCcw className="size-4" aria-hidden />
+                Repetir programa
+              </button>
+            )}
+          </>
+        )}
+      </Section>
+
+      <Section title="Tu semana" footer="Últimos 7 días frente a los 7 anteriores. El mejor día se calcula con 4 semanas.">
+        <Tiles
+          items={[
+            {
+              label: 'Semana',
+              value: `${ctx.weekPct}%`,
+              note: delta === 0 ? 'igual' : `${delta > 0 ? '+' : ''}${delta} pts`,
+              noteClass: delta > 0 ? 'text-green' : delta < 0 ? 'text-red' : 'text-label-2'
+            },
+            { label: 'Días activos', value: ctx.activeDays7, note: 'de 7' },
+            { label: 'Mejor día', value: ctx.bestDay ? ctx.bestDay.name.slice(0, 3) : '—', note: ctx.bestDay ? `${ctx.bestDay.pct}%` : 'sin datos' }
+          ]}
+        />
+        {ctx.strongest && (
+          <div className="ios-row">
+            <span className="ios-icon text-green">
+              <TrendingUp aria-hidden />
+            </span>
+            <span className="flex-1">Más constante</span>
+            <span className="truncate text-label-2">{ctx.strongest.title}</span>
+          </div>
+        )}
+        {ctx.weakest && ctx.weakest.id !== ctx.strongest?.id && (
+          <div className="ios-row">
+            <span className="ios-icon text-orange">
+              <Target aria-hidden />
+            </span>
+            <span className="flex-1">A reforzar</span>
+            <span className="truncate text-label-2">{ctx.weakest.title}</span>
+          </div>
+        )}
+      </Section>
 
       <section>
         <label htmlFor="journal" className="ios-section-header block">
@@ -693,24 +882,42 @@ function PathView({ habits, logs, userId }: { habits: Habit[]; logs: Logs; userI
             className="block w-full resize-none bg-transparent px-4 py-3 outline-none placeholder:text-label-3"
           />
         </div>
-        <p className="ios-section-footer">Se guarda en este dispositivo.</p>
+        <p className="ios-section-footer">
+          Se guarda en este dispositivo{written ? ` · ${written} ${written === 1 ? 'día escrito' : 'días escritos'}` : ''}.
+        </p>
       </section>
+
+      {past.length > 0 && (
+        <Section title="Entradas anteriores">
+          {past.slice(0, 5).map(([k, t]) => (
+            <div key={k} className="ios-row !items-start">
+              <span className="w-20 shrink-0 text-footnote text-label-2">{shortDate(k)}</span>
+              <p className="line-clamp-2 min-w-0 flex-1 text-subhead">{t}</p>
+            </div>
+          ))}
+        </Section>
+      )}
 
       <section>
         <h2 className="ios-section-header">Filosofías</h2>
         <div className="ios-group">
-          {PHILOSOPHIES.map((p) => (
-            <button key={p.id} type="button" className="ios-row" aria-pressed={p.id === active.id} onClick={() => choose(p.id)}>
-              <span className="ios-icon">
-                <Compass aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1 text-left">
-                <p className="truncate">{p.name}</p>
-                <p className="truncate text-footnote text-label-2">{p.origin}</p>
-              </div>
-              {p.id === active.id && <Check className="size-5 shrink-0 text-accent" aria-hidden />}
-            </button>
-          ))}
+          {PHILOSOPHIES.map((p) => {
+            const st = programs[p.id];
+            return (
+              <button key={p.id} type="button" className="ios-row" aria-pressed={p.id === active.id} onClick={() => choose(p.id)}>
+                <span className="ios-icon">
+                  <Compass aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="truncate">{p.name}</p>
+                  <p className="truncate text-footnote text-label-2">
+                    {st ? `Programa ${st.done.length}/${p.program.length}` : p.origin}
+                  </p>
+                </div>
+                {p.id === active.id && <Check className="size-5 shrink-0 text-accent" aria-hidden />}
+              </button>
+            );
+          })}
         </div>
       </section>
     </>
