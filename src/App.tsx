@@ -41,7 +41,28 @@ import { CheckCircle, Section, Tiles } from './components/ios';
 import { TasksView } from './components/TasksView';
 import { useTasks } from './lib/tasks';
 import { usePomodoro } from './lib/pomodoro';
-import { Button, Dialog, Glass, Input, Menu, Modal, Progress, SegmentedControl, Sheet, Spinner, Switch, TabBar } from '../glisse/src';
+import {
+  Button,
+  Dialog,
+  Glass,
+  Input,
+  Menu,
+  Modal,
+  Progress,
+  SegmentedControl,
+  Sheet,
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  Spinner,
+  Switch,
+  TabBar
+} from '../glisse/src';
 
 // 100% → éxito, ≥60 → ok, >0 → aviso, 0 → idle
 const statusOf = (pct: number): Signal => (pct === 100 ? 'success' : pct >= 60 ? 'ok' : pct > 0 ? 'warn' : 'idle');
@@ -1019,9 +1040,45 @@ export default function App() {
     </div>
   );
 
+  const navItems = [
+    { value: 'hoy', label: 'Hoy', icon: <CheckCheck /> },
+    { value: 'habitos', label: 'Hábitos', icon: <Target /> },
+    { value: 'tareas', label: 'Tareas', icon: <ListTodo /> },
+    { value: 'progreso', label: 'Progreso', icon: <BarChart3 /> },
+    { value: 'filosofia', label: 'Filosofía', icon: <Compass /> }
+  ];
+  const selectView = (value: string) => {
+    if (isView(value)) setView(value);
+  };
+
   return (
-    <div className="min-h-[100svh] text-label">
+    <div className="min-h-[100svh] text-label lg:pl-[252px]">
       {isSyncing && <Progress aria-label="Sincronizando con Supabase" className="fixed inset-x-0 top-0 z-[1000] h-1" />}
+
+      {/* PC: barra lateral de glisse; móvil y tablet siguen con la TabBar. */}
+      <div className="fixed inset-y-0 left-0 z-[900] hidden lg:flex">
+        <Sidebar aria-label="Navegación principal" value={view} onValueChange={selectView}>
+          <SidebarHeader>
+            <span className="px-2 pt-1 text-title-3 font-semibold">Habits</span>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {navItems.map((item) => (
+                    <SidebarMenuItem key={item.value}>
+                      <SidebarMenuButton value={item.value}>
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+        </Sidebar>
+      </div>
 
       <main
         key={view}
@@ -1610,23 +1667,10 @@ export default function App() {
 
       <nav
         aria-label="Navegación principal"
-        className="fixed left-1/2 z-[900] -translate-x-1/2"
+        className="fixed left-1/2 z-[900] -translate-x-1/2 lg:hidden"
         style={{ bottom: '22px' }}
       >
-        <TabBar
-          aria-label="Secciones"
-          value={view}
-          items={[
-            { value: 'hoy', label: 'Hoy', icon: <CheckCheck /> },
-            { value: 'habitos', label: 'Hábitos', icon: <Target /> },
-            { value: 'tareas', label: 'Tareas', icon: <ListTodo /> },
-            { value: 'progreso', label: 'Progreso', icon: <BarChart3 /> },
-            { value: 'filosofia', label: 'Filosofía', icon: <Compass /> }
-          ]}
-          onValueChange={(value) => {
-            if (isView(value)) setView(value);
-          }}
-        />
+        <TabBar aria-label="Secciones" value={view} items={navItems} onValueChange={selectView} />
       </nav>
 
       <Sheet open={showNewHabitSheet} onOpenChange={setShowNewHabitSheet} title={editingHabit ? 'Editar hábito' : 'Nuevo hábito'} closeButton>
