@@ -88,11 +88,17 @@ const applyHabitOrder = (habits: Habit[], ids: string[]) => {
     .map(({ habit }) => habit);
 };
 
+// Caché local por usuario. v3: las v2 podían tener hábitos de otra cuenta del mismo navegador.
+const cacheKey = {
+  habits: (userId: string) => `mono_habits_v3_${userId}`,
+  logs: (userId: string) => `mono_habit_logs_v3_${userId}`,
+  order: (userId: string) => `mono_habit_order_${userId}`
+};
+
 const readStoredHabitOrder = (userId?: string) => {
   try {
-    const savedHabits =
-      (userId && localStorage.getItem(`mono_habits_${userId}`)) ||
-      localStorage.getItem('mono_habits_v2');
+    if (!userId) return [];
+    const savedHabits = localStorage.getItem(cacheKey.habits(userId));
     if (savedHabits) {
       const parsed = JSON.parse(savedHabits);
       if (Array.isArray(parsed)) {
@@ -101,9 +107,7 @@ const readStoredHabitOrder = (userId?: string) => {
       }
     }
 
-    const savedOrder =
-      (userId && localStorage.getItem(`mono_habit_order_${userId}`)) ||
-      localStorage.getItem('mono_habit_order_v1');
+    const savedOrder = localStorage.getItem(cacheKey.order(userId));
     if (savedOrder) {
       const parsed = JSON.parse(savedOrder);
       if (Array.isArray(parsed)) return parsed.filter((id): id is string => typeof id === 'string');
@@ -347,34 +351,12 @@ export default function App() {
     };
   }, []);
 
-  // Carga Local-First inmediata desde localStorage
-  const [habits, setHabits] = useState<Habit[]>(() => {
-    try {
-      const saved = localStorage.getItem('mono_habits_v2') || localStorage.getItem('mono_habits_v1');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    return [];
-  });
+  // Vacío hasta saber quién es el usuario: luego se carga su caché local y después Supabase.
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [logs, setLogs] = useState<Logs>({});
+  // De quién son los hábitos en memoria: evita guardar los de una cuenta en la caché de otra al cambiar de sesión.
+  const [dataOwner, setDataOwner] = useState<string | null>(null);
 
-  const [logs, setLogs] = useState<Logs>(() => {
-    try {
-      const saved = localStorage.getItem('mono_habit_logs_v2') || localStorage.getItem('mono_habit_logs_v1');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') return parsed;
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    return {};
-  });
-
-  const [isStorageReady, setIsStorageReady] = useState(false);
 
   const todayKey = useMemo(() => formatDateKey(new Date()), []);
   const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
@@ -464,22 +446,19 @@ export default function App() {
   // Cargar caché del usuario
   useEffect(() => {
     if (!currentUser || !supabase) return;
+    let cachedHabits: Habit[] = [];
+    let cachedLogs: Logs = {};
     try {
-      const userHabitsStr = localStorage.getItem(`mono_habits_${currentUser.id}`);
-      const userLogsStr = localStorage.getItem(`mono_habit_logs_${currentUser.id}`);
-      if (userHabitsStr) {
-        const parsed = JSON.parse(userHabitsStr);
-        if (Array.isArray(parsed) && parsed.length > 0) setHabits(parsed);
-      }
-      if (userLogsStr) {
-        const parsed = JSON.parse(userLogsStr);
-        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) setLogs(parsed);
-      }
+      const h = JSON.parse(localStorage.getItem(cacheKey.habits(currentUser.id)) ?? '[]');
+      const l = JSON.parse(localStorage.getItem(cacheKey.logs(currentUser.id)) ?? '{}');
+      if (Array.isArray(h)) cachedHabits = h;
+      if (l && typeof l === 'object') cachedLogs = l;
     } catch (e) {
       console.error(e);
-    } finally {
-      setIsStorageReady(true);
     }
+    setHabits(cachedHabits);
+    setLogs(cachedLogs);
+    setDataOwner(currentUser.id);
   }, [currentUser]);
 
   // Sincronización con Supabase (Auto-heal bidireccional)
@@ -511,10 +490,6 @@ export default function App() {
             const orderedHabits = applyHabitOrder(loadedHabits, readStoredHabitOrder(currentUser.id));
             if (isMounted) {
               setHabits(orderedHabits);
-              localStorage.setItem(`mono_habits_${currentUser.id}`, JSON.stringify(orderedHabits));
-              localStorage.setItem(`mono_habit_order_${currentUser.id}`, JSON.stringify(orderedHabits.map(({ id }) => id)));
-              localStorage.setItem('mono_habits_v2', JSON.stringify(orderedHabits));
-              localStorage.setItem('mono_habit_order_v1', JSON.stringify(orderedHabits.map(({ id }) => id)));
             }
           } else {
             setHabits((currentLocal) => {
@@ -539,10 +514,7 @@ export default function App() {
             });
             if (isMounted) {
               setLogs((prev) => {
-                const merged = { ...prev, ...mappedLogs };
-                localStorage.setItem(`mono_habit_logs_${currentUser.id}`, JSON.stringify(merged));
-                localStorage.setItem('mono_habit_logs_v2', JSON.stringify(merged));
-                return merged;
+                return { ...prev, ...mappedLogs };
               });
             }
           } else {
@@ -561,7 +533,6 @@ export default function App() {
       } finally {
         if (isMounted) {
           setIsSyncing(false);
-          setIsStorageReady(true);
         }
       }
     }
@@ -574,30 +545,15 @@ export default function App() {
 
   // Persistencia local protegida
   useEffect(() => {
-    if (!isStorageReady && habits.length === 0) return;
+    if (!currentUser?.id || dataOwner !== currentUser.id) return;
     try {
-      if (currentUser?.id) {
-        localStorage.setItem(`mono_habits_${currentUser.id}`, JSON.stringify(habits));
-        localStorage.setItem(`mono_habit_order_${currentUser.id}`, JSON.stringify(habits.map(({ id }) => id)));
-      }
-      localStorage.setItem('mono_habits_v2', JSON.stringify(habits));
-      localStorage.setItem('mono_habit_order_v1', JSON.stringify(habits.map(({ id }) => id)));
+      localStorage.setItem(cacheKey.habits(currentUser.id), JSON.stringify(habits));
+      localStorage.setItem(cacheKey.order(currentUser.id), JSON.stringify(habits.map(({ id }) => id)));
+      localStorage.setItem(cacheKey.logs(currentUser.id), JSON.stringify(logs));
     } catch (e) {
       console.error(e);
     }
-  }, [habits, currentUser, isStorageReady]);
-
-  useEffect(() => {
-    if (!isStorageReady && Object.keys(logs).length === 0) return;
-    try {
-      if (currentUser?.id) {
-        localStorage.setItem(`mono_habit_logs_${currentUser.id}`, JSON.stringify(logs));
-      }
-      localStorage.setItem('mono_habit_logs_v2', JSON.stringify(logs));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [logs, currentUser, isStorageReady]);
+  }, [habits, logs, currentUser, dataOwner]);
 
   const last7Days = useMemo(() => getDaysArray(7), []);
   const last30Days = useMemo(() => getDaysArray(30), []);
@@ -635,14 +591,6 @@ export default function App() {
           [habitId]: nextVal
         }
       };
-      try {
-        if (currentUser?.id) {
-          localStorage.setItem(`mono_habit_logs_${currentUser.id}`, JSON.stringify(updated));
-        }
-        localStorage.setItem('mono_habit_logs_v2', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
       return updated;
     });
 
@@ -667,14 +615,6 @@ export default function App() {
         ...prev,
         [selectedDateKey]: updatedDay
       };
-      try {
-        if (currentUser?.id) {
-          localStorage.setItem(`mono_habit_logs_${currentUser.id}`, JSON.stringify(updated));
-        }
-        localStorage.setItem('mono_habit_logs_v2', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
       return updated;
     });
 
@@ -703,14 +643,6 @@ export default function App() {
 
     setHabits((prev) => {
       const updated = editingHabit ? prev.map((h) => (h.id === newHabit.id ? newHabit : h)) : [...prev, newHabit];
-      try {
-        if (currentUser?.id) {
-          localStorage.setItem(`mono_habits_${currentUser.id}`, JSON.stringify(updated));
-        }
-        localStorage.setItem('mono_habits_v2', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
       return updated;
     });
 
@@ -729,14 +661,6 @@ export default function App() {
     const id = deleteCandidate.id;
     setHabits((prev) => {
       const updated = prev.filter((h) => h.id !== id);
-      try {
-        if (currentUser?.id) {
-          localStorage.setItem(`mono_habits_${currentUser.id}`, JSON.stringify(updated));
-        }
-        localStorage.setItem('mono_habits_v2', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
       return updated;
     });
     setLogs((prev) => {
@@ -746,14 +670,6 @@ export default function App() {
         delete nextMap[id];
         updated[dateKey] = nextMap;
       });
-      try {
-        if (currentUser?.id) {
-          localStorage.setItem(`mono_habit_logs_${currentUser.id}`, JSON.stringify(updated));
-        }
-        localStorage.setItem('mono_habit_logs_v2', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
       return updated;
     });
 
@@ -1061,6 +977,7 @@ export default function App() {
   const handleSignOut = async () => {
     if (supabase) await supabase.auth.signOut();
     setCurrentUser(null);
+    setDataOwner(null);
     setHabits([]);
     setLogs({});
   };
