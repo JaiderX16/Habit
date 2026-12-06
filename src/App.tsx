@@ -1629,7 +1629,6 @@ export default function App() {
             habits={habits}
             logs={logs}
             userId={currentUser.id}
-            email={currentUser.email ?? ''}
             sub={pro.sub}
             onError={(message) => setToast({ type: 'error', message })}
             onSuccess={(message) => {

@@ -1,6 +1,8 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BadgeCheck, CalendarClock, Check, Compass, Crown, CreditCard, Lock, Smartphone, Sparkles } from 'lucide-react';
-import { Button, Dialog, SegmentedControl, Spinner } from '../../glisse/src';
+import { Button, Dialog, Input, SegmentedControl, Select, Sheet, Spinner, type SelectItem } from '../../glisse/src';
+// Para que el campo seguro de Mercado Pago tenga el mismo vidrio que un Input de glisse.
+import { useRefraction } from '../../glisse/src/internal/refraction';
 import { Section } from './ios';
 import type { Habit, Logs } from '../utils/types';
 // Misma clave que App.tsx: YYYY-MM-DD en hora local.
@@ -28,14 +30,13 @@ interface Props {
   habits: Habit[];
   logs: Logs;
   userId: string;
-  email: string;
   sub: Subscription | null;
   onError: (message: string) => void;
   /** Tras pagar o cancelar: muestra el aviso y vuelve a leer la suscripción. */
   onSuccess: (message: string) => void;
 }
 
-export function ProView({ isPro, loading, habits, logs, userId, email, sub, onError, onSuccess }: Props) {
+export function ProView({ isPro, loading, habits, logs, userId, sub, onError, onSuccess }: Props) {
   if (loading) {
     return (
       <div className="grid place-items-center py-16">
@@ -50,17 +51,15 @@ export function ProView({ isPro, loading, habits, logs, userId, email, sub, onEr
     </>
   ) : (
     // Sin fila previa hay prueba gratis; quien ya se suscribió alguna vez no la repite (lo decide el servidor).
-    <Paywall email={email} trial={!sub} onError={onError} onSuccess={onSuccess} />
+    <Paywall trial={!sub} onError={onError} onSuccess={onSuccess} />
   );
 }
 
 function Paywall({
-  email,
   trial,
   onError,
   onSuccess
 }: {
-  email: string;
   trial: boolean;
   onError: (message: string) => void;
   onSuccess: (message: string) => void;
@@ -129,13 +128,9 @@ function Paywall({
           {trial && <span className="block text-footnote text-accent">{TRIAL_DAYS} días gratis con tarjeta, luego se cobra</span>}
           {plan === 'year' && <span className="block text-footnote text-green">Ahorras {saving} % frente al mensual</span>}
         </p>
-        {cardOpen ? (
-          <CardForm key={plan} interval={plan} email={email} onError={onError} onSuccess={onSuccess} />
-        ) : (
-          <Button variant="filled" size="lg" className="w-full" icon={<CreditCard />} loading={busy === 'card'} disabled={!!busy} onClick={() => pay('card')}>
-            {trial ? `Probar ${TRIAL_DAYS} días gratis` : 'Suscribirme con tarjeta'}
-          </Button>
-        )}
+        <Button variant="filled" size="lg" className="w-full" icon={<CreditCard />} loading={busy === 'card'} disabled={!!busy} onClick={() => pay('card')}>
+          {trial ? `Probar ${TRIAL_DAYS} días gratis` : 'Suscribirme con tarjeta'}
+        </Button>
         <Button size="lg" className="w-full" icon={<Smartphone />} loading={busy === 'yape'} disabled={!!busy} onClick={() => pay('yape')}>
           Pagar con Yape
         </Button>
@@ -145,6 +140,8 @@ function Paywall({
           {plan === 'year' ? '1 año' : '1 mes'}. Pagos procesados por Mercado Pago.
         </p>
       </section>
+
+      <CardSheet open={cardOpen} onOpenChange={setCardOpen} interval={plan} trial={trial} onSuccess={onSuccess} />
     </>
   );
 }
@@ -168,65 +165,223 @@ const loadMercadoPago = () =>
     document.head.appendChild(s);
   }));
 
-/** Card Payment Brick: la tarjeta se escribe aquí y Mercado Pago la tokeniza; los datos nunca pasan por nuestro servidor. */
+type SecureFieldHandle = { mount: (id: string) => SecureFieldHandle; unmount: () => void; on: (event: string, cb: (data: any) => void) => void; update: (o: object) => void };
+
+const BUTTON_48 = { '--lg-control-size': '48px' } as React.CSSProperties;
+
+/** El vidrio de un Input de glisse alrededor de un campo seguro de Mercado Pago (un iframe: la tarjeta no toca nuestro código). */
+function SecureField({ id, label }: { id: string; label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useRefraction(ref);
+  return (
+    <section className="min-w-0">
+      <p id={`${id}-label`} className="ios-section-header">
+        {label}
+      </p>
+      <div ref={ref} role="group" aria-labelledby={`${id}-label`} className="lg-glass lg-input" data-size="lg" style={{ maxWidth: 'none' }}>
+        <div id={id} className="h-full min-w-0 flex-1" />
+      </div>
+    </section>
+  );
+}
+
+/** Pago con tarjeta en un Sheet de glisse. Mientras cobra no se puede cerrar. */
+function CardSheet({
+  open,
+  onOpenChange,
+  interval,
+  trial,
+  onSuccess
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  interval: ProInterval;
+  trial: boolean;
+  onSuccess: (m: string) => void;
+}) {
+  const [locked, setLocked] = useState(false);
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !locked && onOpenChange(o)}
+      dismissible={!locked}
+      title={trial ? `${TRIAL_DAYS} días gratis` : 'Pagar con tarjeta'}
+      closeButton
+    >
+      <CardForm
+        interval={interval}
+        trial={trial}
+        onLock={setLocked}
+        onSuccess={(m) => {
+          onOpenChange(false);
+          onSuccess(m);
+        }}
+      />
+    </Sheet>
+  );
+}
+
 function CardForm({
   interval,
-  email,
-  onError,
+  trial,
+  onLock,
   onSuccess
 }: {
   interval: ProInterval;
-  email: string;
-  onError: (m: string) => void;
+  trial: boolean;
+  onLock: (locked: boolean) => void;
   onSuccess: (m: string) => void;
 }) {
-  const id = `mp-card-${useId().replace(/:/g, '')}`;
+  const uid = useId().replace(/:/g, '');
+  const ids = { number: `${uid}-number`, expiry: `${uid}-expiry`, cvv: `${uid}-cvv` };
+  const mp = useRef<any>(null);
   const [ready, setReady] = useState(false);
+  const [docTypes, setDocTypes] = useState<SelectItem[]>([{ value: 'DNI', label: 'DNI' }]);
+  const [name, setName] = useState('');
+  const [docType, setDocType] = useState('DNI');
+  const [doc, setDoc] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const price = soles(PRO_PRICES[interval]);
+  const per = interval === 'year' ? 'año' : 'mes';
 
   useEffect(() => {
-    let controller: { unmount: () => void } | undefined;
     let gone = false;
+    const fields: SecureFieldHandle[] = [];
     loadMercadoPago()
-      .then(() =>
-        new window.MercadoPago(MP_PUBLIC_KEY, { locale: 'es-PE' }).bricks().create('cardPayment', id, {
-          initialization: { amount: PRO_PRICES[interval], payer: { email } },
-          customization: {
-            visual: { style: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'default' } },
-            paymentMethods: { maxInstallments: 1 }
-          },
-          callbacks: {
-            onReady: () => setReady(true),
-            // Si la promesa falla, el Brick deja el formulario listo para reintentar.
-            onSubmit: ({ token }: { token: string }) =>
-              subscribeWithCard(interval, token).then(
-                ({ trialDays }) =>
-                  onSuccess(trialDays ? `Prueba gratis activada: ${trialDays} días sin costo.` : '¡Listo! Ya tienes Habits Pro.'),
-                (e) => {
-                  onError(e instanceof Error ? e.message : 'No se pudo completar el pago.');
-                  throw e;
-                }
-              ),
-            onError: (e: unknown) => console.error('card brick', e)
-          }
-        })
-      )
-      .then((c: { unmount: () => void }) => (gone ? c.unmount() : (controller = c)))
-      .catch((e) => onError(e instanceof Error ? e.message : 'No se pudo cargar el pago.'));
+      .then(async () => {
+        if (gone) return;
+        const m = (mp.current = new window.MercadoPago(MP_PUBLIC_KEY, { locale: 'es-PE' }));
+        // El iframe no hereda estilos: se le pasan los del Input de glisse que lo envuelve.
+        const shell = getComputedStyle(document.getElementById(ids.number)!.parentElement!);
+        const style = {
+          height: '100%',
+          padding: '0',
+          fontSize: shell.getPropertyValue('--lg-control-font').trim() || '16px',
+          fontFamily: shell.fontFamily,
+          color: shell.color,
+          placeholderColor: shell.getPropertyValue('--lg-placeholder').trim() || 'rgba(127,127,127,0.6)'
+        };
+        const number = m.fields.create('cardNumber', { placeholder: '1234 1234 1234 1234', style }).mount(ids.number);
+        const expiry = m.fields.create('expirationDate', { placeholder: 'MM/AA', mode: 'short', style }).mount(ids.expiry);
+        const cvv = m.fields.create('securityCode', { placeholder: '123', style }).mount(ids.cvv);
+        fields.push(number, expiry, cvv);
+        // Amex pide 4 dígitos de CVV: el largo sale del BIN.
+        number.on('binChange', ({ bin }: { bin?: string }) => {
+          if (!bin) return;
+          m.getPaymentMethods({ bin })
+            .then(({ results }: any) => {
+              const code = results?.[0]?.settings?.[0]?.security_code;
+              if (code) cvv.update({ settings: code });
+            })
+            .catch(() => {});
+        });
+        setReady(true);
+        const types: { id: string; name: string }[] = await m.getIdentificationTypes().catch(() => []);
+        if (!gone && types.length) setDocTypes(types.map((t) => ({ value: t.id, label: t.name })));
+      })
+      .catch((e) => !gone && setProblem(e instanceof Error ? e.message : 'No se pudo cargar el pago.'));
     return () => {
       gone = true;
-      controller?.unmount();
+      fields.forEach((f) => f.unmount());
     };
-  }, [id, interval, email]);
+  }, []);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!mp.current) return;
+    setBusy(true);
+    onLock(true);
+    setProblem('');
+    try {
+      const token = await mp.current.fields
+        .createCardToken({ cardholderName: name.trim(), identificationType: docType, identificationNumber: doc.trim() })
+        .catch(() => {
+          throw new Error('Revisa los datos de la tarjeta.');
+        });
+      const { trialDays } = await subscribeWithCard(interval, token.id);
+      onSuccess(trialDays ? `Prueba gratis activada: ${trialDays} días sin costo.` : '¡Listo! Ya tienes Habits Pro.');
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'No se pudo completar el pago.');
+    } finally {
+      setBusy(false);
+      onLock(false);
+    }
+  };
 
   return (
-    <div>
-      {!ready && (
-        <div className="grid place-items-center py-8">
-          <Spinner aria-label="Cargando pago" />
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <p className="text-center">
+        <span className="text-title-2 tabular-nums">{trial ? 'S/ 0.00' : price}</span>
+        <span className="text-subhead text-label-2"> {trial ? 'hoy' : `/ ${per}`}</span>
+        {trial && (
+          <span className="block text-footnote text-label-2">
+            Luego {price} / {per}. Cancela antes de {TRIAL_DAYS} días y no pagas nada.
+          </span>
+        )}
+      </p>
+
+      <SecureField id={ids.number} label="Número de tarjeta" />
+      <div className="grid grid-cols-2 gap-3">
+        <SecureField id={ids.expiry} label="Vencimiento" />
+        <SecureField id={ids.cvv} label="CVV" />
+      </div>
+
+      <section>
+        <label htmlFor={`${uid}-name`} className="ios-section-header block">
+          Titular
+        </label>
+        <Input
+          id={`${uid}-name`}
+          required
+          autoComplete="cc-name"
+          placeholder="Como aparece en la tarjeta"
+          value={name}
+          onValueChange={setName}
+          size="lg"
+          style={{ maxWidth: 'none' }}
+        />
+      </section>
+
+      <section>
+        <label htmlFor={`${uid}-doc`} className="ios-section-header block">
+          Documento del titular
+        </label>
+        <div className="flex gap-2">
+          <Select
+            aria-label="Tipo de documento"
+            items={docTypes}
+            value={docType}
+            onValueChange={setDocType}
+            size="lg"
+            style={{ '--lg-control-size': '44px' } as React.CSSProperties}
+          />
+          <Input
+            id={`${uid}-doc`}
+            required
+            inputMode={docType === 'DNI' ? 'numeric' : 'text'}
+            placeholder="Número"
+            value={doc}
+            onValueChange={setDoc}
+            size="lg"
+            style={{ maxWidth: 'none' }}
+          />
         </div>
+      </section>
+
+      {problem && (
+        <p role="alert" className="text-center text-footnote text-red">
+          {problem}
+        </p>
       )}
-      <div id={id} />
-    </div>
+
+      <div className="flex flex-col gap-3">
+        <Button type="submit" variant="filled" size="lg" style={BUTTON_48} className="w-full" icon={<Lock />} loading={busy} disabled={!ready || busy}>
+          {trial ? `Empezar ${TRIAL_DAYS} días gratis` : `Pagar ${price}`}
+        </Button>
+        <p className="ios-section-footer text-center">Pago seguro con Mercado Pago. Los datos de tu tarjeta no pasan por Habits.</p>
+      </div>
+    </form>
   );
 }
 
