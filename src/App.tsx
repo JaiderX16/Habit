@@ -1052,14 +1052,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-[100svh] text-label lg:pl-[252px]">
+    <div className="min-h-[100svh] text-label lg:pl-[280px]">
       {isSyncing && <Progress aria-label="Sincronizando con Supabase" className="fixed inset-x-0 top-0 z-[1000] h-1" />}
 
-      {/* PC: barra lateral de glisse; móvil y tablet siguen con la TabBar. */}
-      <div className="fixed inset-y-0 left-0 z-[900] hidden lg:flex">
+      {/* PC: barra lateral de glisse; móvil y tablet siguen con la TabBar. 24px = alto del header (12 de main + 12 de pt-3), así queda alineada con sus botones. */}
+      <div className="fixed inset-y-0 left-0 z-[900] hidden [--lg-sidebar-inset:24px] lg:flex">
         <Sidebar aria-label="Navegación principal" value={view} onValueChange={selectView}>
           <SidebarHeader>
-            <span className="px-2 pt-1 text-title-3 font-semibold">Habits</span>
+            <span className="px-4 pt-2 text-title-3 font-semibold">Habits</span>
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>

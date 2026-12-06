@@ -2930,7 +2930,7 @@ button.lg-sheet-handle:focus-visible {
   box-sizing: border-box;
   width: var(--lg-sidebar-width, 240px);
   max-height: calc(100svh - 2 * var(--lg-sidebar-inset, 0px));
-  border-radius: var(--lg-sidebar-radius, 16px);
+  border-radius: var(--lg-sidebar-radius, 28px);
   color: var(--lg-foreground);
   font-size: 13px;
   line-height: 1.25;
@@ -3037,7 +3037,7 @@ button.lg-sheet-handle:focus-visible {
   flex-direction: column;
   gap: 14px;
   min-height: 0;
-  padding: 10px;
+  padding: 12px;
   overflow: hidden auto;
   overscroll-behavior: contain;
   /* Where scrollbars always show, a thumb on the glass: no track of the page's colour down the panel. */
@@ -3335,14 +3335,15 @@ button.lg-sheet-handle:focus-visible {
 .lg-sidebar-menu-sub-button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 30px;
+  min-height: 44px;
   margin: 0;
-  padding: 4px 8px;
+  padding: 6px 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 22px;
+  font-size: 15px;
   overflow: hidden;
   background: none;
   color: inherit;
@@ -3382,8 +3383,8 @@ button.lg-sheet-handle:focus-visible {
 
 .lg-sidebar-menu-button > svg,
 .lg-sidebar-menu-sub-button > svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   color: var(--lg-sidebar-icon, var(--lg-fill));
 }
 
