@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { Capacitor } from '@capacitor/core';
+import { supabase, isSupabaseConfigured, NATIVE_AUTH_REDIRECT } from '../lib/supabase';
 import { AlertCircle, Check, CheckCircle2, Lock, Mail, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../lib/use-theme';
 import { Button, Input, SegmentedControl } from '../../glisse/src';
@@ -35,7 +36,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin
+          redirectTo: Capacitor.isNativePlatform() ? NATIVE_AUTH_REDIRECT : window.location.origin
         }
       });
       if (error) throw error;
