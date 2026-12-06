@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, CalendarClock, Check, Compass, Crown, CreditCard, Lock, Smartphone, Sparkles } from 'lucide-react';
+import { BadgeCheck, CalendarClock, Check, Compass, Crown, CreditCard, KeyRound, Lock, Smartphone, Sparkles } from 'lucide-react';
 import { Button, Dialog, Input, SegmentedControl, Select, Sheet, Spinner, type SelectItem } from '../../glisse/src';
 // Para que el campo seguro de Mercado Pago tenga el mismo vidrio que un Input de glisse.
 import { useRefraction } from '../../glisse/src/internal/refraction';
@@ -12,6 +12,7 @@ import {
   cancelSubscription,
   inTrial,
   MP_PUBLIC_KEY,
+  payWithYape,
   PRO_PRICES,
   startCheckout,
   subscribeWithCard,
@@ -66,12 +67,12 @@ function Paywall({
 }) {
   const [plan, setPlan] = useState<ProInterval>('year');
   const [busy, setBusy] = useState<ProMethod | null>(null);
-  const [cardOpen, setCardOpen] = useState(false);
+  const [sheet, setSheet] = useState<ProMethod | null>(null);
   const saving = Math.round((1 - PRO_PRICES.year / (PRO_PRICES.month * 12)) * 100);
 
   const pay = async (method: ProMethod) => {
-    // Sin public key (p. ej. un build viejo) se usa el checkout de Mercado Pago, que pide iniciar sesión.
-    if (method === 'card' && MP_PUBLIC_KEY) return setCardOpen(true);
+    // Sin public key (p. ej. un build viejo) se usa el checkout de Mercado Pago, que sale de la app.
+    if (MP_PUBLIC_KEY) return setSheet(method);
     setBusy(method);
     try {
       await startCheckout(method, plan); // navega a Mercado Pago
@@ -141,7 +142,17 @@ function Paywall({
         </p>
       </section>
 
-      <CardSheet open={cardOpen} onOpenChange={setCardOpen} interval={plan} trial={trial} onSuccess={onSuccess} />
+      <PaySheet
+        open={sheet === 'card'}
+        onOpenChange={(o) => !o && setSheet(null)}
+        title={trial ? `${TRIAL_DAYS} días gratis` : 'Pagar con tarjeta'}
+        onSuccess={onSuccess}
+      >
+        {(api) => <CardForm interval={plan} trial={trial} {...api} />}
+      </PaySheet>
+      <PaySheet open={sheet === 'yape'} onOpenChange={(o) => !o && setSheet(null)} title="Pagar con Yape" onSuccess={onSuccess}>
+        {(api) => <YapeForm interval={plan} {...api} />}
+      </PaySheet>
     </>
   );
 }
@@ -185,53 +196,135 @@ function SecureField({ id, label }: { id: string; label: string }) {
   );
 }
 
-/** Pago con tarjeta en un Sheet de glisse. Mientras cobra no se puede cerrar. */
-function CardSheet({
+type PayApi = { onLock: (locked: boolean) => void; onSuccess: (m: string) => void };
+
+/** Un pago en un Sheet de glisse. Mientras cobra no se puede cerrar; al cobrar se cierra. */
+function PaySheet({
   open,
   onOpenChange,
-  interval,
-  trial,
-  onSuccess
+  title,
+  onSuccess,
+  children
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  interval: ProInterval;
-  trial: boolean;
+  title: string;
   onSuccess: (m: string) => void;
+  children: (api: PayApi) => React.ReactNode;
 }) {
   const [locked, setLocked] = useState(false);
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(o) => !locked && onOpenChange(o)}
-      dismissible={!locked}
-      title={trial ? `${TRIAL_DAYS} días gratis` : 'Pagar con tarjeta'}
-      closeButton
-    >
-      <CardForm
-        interval={interval}
-        trial={trial}
-        onLock={setLocked}
-        onSuccess={(m) => {
+    <Sheet open={open} onOpenChange={(o) => !locked && onOpenChange(o)} dismissible={!locked} title={title} closeButton>
+      {children({
+        onLock: setLocked,
+        onSuccess: (m) => {
           onOpenChange(false);
           onSuccess(m);
-        }}
-      />
+        }
+      })}
     </Sheet>
   );
 }
 
-function CardForm({
-  interval,
-  trial,
-  onLock,
-  onSuccess
-}: {
-  interval: ProInterval;
-  trial: boolean;
-  onLock: (locked: boolean) => void;
-  onSuccess: (m: string) => void;
-}) {
+const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
+
+/** Yape sin salir de la app: celular y código de aprobación de Yape → token de Mercado Pago → cobro. */
+function YapeForm({ interval, onLock, onSuccess }: { interval: ProInterval } & PayApi) {
+  const uid = useId().replace(/:/g, '');
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const price = soles(PRO_PRICES[interval]);
+  const ok = phone.length === 9 && otp.length === 6;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!ok) return;
+    setBusy(true);
+    onLock(true);
+    setProblem('');
+    try {
+      await loadMercadoPago();
+      const yape = new window.MercadoPago(MP_PUBLIC_KEY, { locale: 'es-PE' }).yape({ otp, phoneNumber: phone });
+      const token = await yape.create().catch(() => {
+        throw new Error('Revisa el celular y el código de aprobación.');
+      });
+      await payWithYape(interval, token.id);
+      onSuccess(`¡Listo! Ya tienes Habits Pro por ${interval === 'year' ? '1 año' : '1 mes'}.`);
+    } catch (e) {
+      setOtp(''); // un código de aprobación no sirve dos veces
+      setProblem(e instanceof Error ? e.message : 'No se pudo completar el pago.');
+    } finally {
+      setBusy(false);
+      onLock(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <p className="text-center">
+        <span className="text-title-2 tabular-nums">{price}</span>
+        <span className="block text-footnote text-label-2">
+          Pago único por {interval === 'year' ? '1 año' : '1 mes'}. No se renueva solo.
+        </span>
+      </p>
+
+      <section>
+        <label htmlFor={`${uid}-phone`} className="ios-section-header block">
+          Celular de Yape
+        </label>
+        <Input
+          id={`${uid}-phone`}
+          required
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          placeholder="987 654 321"
+          icon={<Smartphone />}
+          value={phone}
+          onValueChange={(v) => setPhone(digits(v, 9))}
+          size="lg"
+          style={{ maxWidth: 'none' }}
+        />
+      </section>
+
+      <section>
+        <label htmlFor={`${uid}-otp`} className="ios-section-header block">
+          Código de aprobación
+        </label>
+        <Input
+          id={`${uid}-otp`}
+          required
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          placeholder="6 dígitos"
+          icon={<KeyRound />}
+          value={otp}
+          onValueChange={(v) => setOtp(digits(v, 6))}
+          size="lg"
+          style={{ maxWidth: 'none' }}
+        />
+        <p className="ios-section-footer">En Yape toca el menú ☰ → Código de aprobación. Dura unos minutos.</p>
+      </section>
+
+      {problem && (
+        <p role="alert" className="text-center text-footnote text-red">
+          {problem}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-3">
+        <Button type="submit" variant="filled" size="lg" style={BUTTON_48} className="w-full" icon={<Lock />} loading={busy} disabled={!ok || busy}>
+          Pagar {price}
+        </Button>
+        <p className="ios-section-footer text-center">Pago seguro con Mercado Pago.</p>
+      </div>
+    </form>
+  );
+}
+
+function CardForm({ interval, trial, onLock, onSuccess }: { interval: ProInterval; trial: boolean } & PayApi) {
   const uid = useId().replace(/:/g, '');
   const ids = { number: `${uid}-number`, expiry: `${uid}-expiry`, cvv: `${uid}-cvv` };
   const mp = useRef<any>(null);

@@ -80,6 +80,11 @@ export async function subscribeWithCard(interval: ProInterval, cardToken: string
   return { trialDays: data.trialDays ?? 0 };
 }
 
+/** Yape en la app: token de mp.yape() con celular y código de aprobación. Cobra al instante. */
+export async function payWithYape(interval: ProInterval, yapeToken: string) {
+  await invokeCheckout({ method: 'yape', interval, yape_token: yapeToken });
+}
+
 /** Cancela la tarjeta en Mercado Pago; Pro sigue hasta la fecha ya pagada. */
 export async function cancelSubscription() {
   await invokeCheckout({}, 'cancel-subscription');

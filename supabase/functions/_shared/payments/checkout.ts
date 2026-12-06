@@ -1,4 +1,4 @@
-import { CURRENCY, getPreApprovalClient, getPreferenceClient } from './client.ts';
+import { CURRENCY, getPaymentClient, getPreApprovalClient, getPreferenceClient } from './client.ts';
 import type { CheckoutInput, CheckoutResult } from './types.ts';
 
 // En sandbox Mercado Pago exige un email de test_user; en producción se usa el del cliente.
@@ -50,9 +50,10 @@ export async function createCardSubscription(input: CheckoutInput): Promise<Chec
   return { url, id: res.id, method: 'card_subscription' };
 }
 
-/** Pago único con Yape (Preference). Solo PEN. */
+/** Pago único con Yape (Preference). Solo PEN. Con yapeToken se cobra al instante dentro de la app. */
 export async function createYapePayment(input: CheckoutInput): Promise<CheckoutResult> {
   if (CURRENCY !== 'PEN') throw new Error('Yape está disponible únicamente con la moneda PEN.');
+  if (input.yapeToken) return payYapeToken(input);
 
   const { item, userId } = input;
   const origin = cleanOrigin(input.origin);
@@ -85,6 +86,25 @@ export async function createYapePayment(input: CheckoutInput): Promise<CheckoutR
   const url = res.init_point || (res as any).sandbox_init_point;
   if (!res.id || !url) throw new Error('Mercado Pago no devolvió el checkout de Yape.');
   return { url, id: res.id, method: 'yape' };
+}
+
+async function payYapeToken(input: CheckoutInput): Promise<CheckoutResult> {
+  const { item, userId } = input;
+  const res = await getPaymentClient().create({
+    body: {
+      token: input.yapeToken,
+      transaction_amount: item.amount,
+      installments: 1,
+      payment_method_id: 'yape',
+      description: `${item.title} (${item.interval === 'year' ? '1 Año' : '1 Mes'}) - Yape`,
+      payer: { email: payerEmail(input.email) },
+      external_reference: userId,
+      metadata: { user_id: userId, item_id: item.id, interval: item.interval },
+    },
+    requestOptions: { idempotencyKey: crypto.randomUUID() },
+  });
+  if (!res.id) throw new Error('Mercado Pago no creó el pago con Yape.');
+  return { id: String(res.id), method: 'yape', status: res.status, statusDetail: res.status_detail };
 }
 
 /** Pausa, reactiva o cancela una suscripción con tarjeta. */

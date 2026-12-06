@@ -18,6 +18,8 @@ export interface CheckoutInput {
   email?: string;
   /** Token de tarjeta del Card Payment Brick: la suscripción queda autorizada sin salir de la app. */
   cardToken?: string;
+  /** Token de mp.yape() (celular + código de aprobación): pago Yape sin salir de la app. */
+  yapeToken?: string;
   /** Días gratis antes del primer cobro (solo tarjeta). */
   trialDays?: number;
   /** URL base de tu app (ej. https://miapp.com). Se usa para back_urls. */
@@ -31,6 +33,7 @@ export interface CheckoutResult {
   id: string;
   method: PaymentMethod;
   status?: string;
+  statusDetail?: string;
   nextPaymentDate?: string;
 }
 
