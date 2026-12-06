@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return json({ error: 'Inicia sesión para continuar.' }, 401);
 
-  const { method, interval } = await req.json().catch(() => ({}));
+  const { method, interval, card_token } = await req.json().catch(() => ({}));
   if ((method !== 'card' && method !== 'yape') || (interval !== 'month' && interval !== 'year')) {
     return json({ error: 'Método o plan inválido.' }, 400);
   }
@@ -33,6 +33,7 @@ Deno.serve(async (req) => {
     item: { id: 'pro', title: 'Habits Pro', amount: PRICES[interval as 'month' | 'year'], interval },
     userId: user.id,
     email: live ? user.email : undefined,
+    cardToken: method === 'card' && typeof card_token === 'string' ? card_token : undefined,
     // APP_URL para Android (su origen https://localhost no es alcanzable desde Mercado Pago).
     origin: Deno.env.get('APP_URL') || req.headers.get('origin') || '',
     successPath: '/',
@@ -42,9 +43,27 @@ Deno.serve(async (req) => {
 
   try {
     const res = method === 'yape' ? await createYapePayment(input) : await createCardSubscription(input);
+    // Tarjeta desde la app: ya está cobrada, se activa Pro sin esperar al webhook (que luego escribe lo mismo).
+    if (res.status === 'authorized') {
+      const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+      const { error } = await admin.from('subscriptions').upsert({
+        user_id: user.id,
+        status: res.status,
+        method: res.method,
+        resource_id: res.id,
+        interval,
+        next_payment_date: res.nextPaymentDate ?? null,
+        updated_at: new Date().toISOString()
+      });
+      if (error) console.error('checkout upsert', error.message);
+    }
     return json(res);
   } catch (e) {
     console.error('checkout', e);
+    // Con token, un 400 de Mercado Pago es una tarjeta rechazada: el usuario puede corregirlo.
+    if (input.cardToken && (e as { status?: number })?.status === 400) {
+      return json({ error: 'La tarjeta fue rechazada. Revisa los datos o prueba con otra.' }, 402);
+    }
     return json({ error: e instanceof Error ? e.message : 'No se pudo crear el pago.' }, 500);
   }
 });

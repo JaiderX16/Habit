@@ -1,11 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Check, Compass, Crown, CreditCard, Lock, Smartphone, Sparkles } from 'lucide-react';
 import { Button, SegmentedControl, Spinner } from '../../glisse/src';
 import type { Habit, Logs } from '../utils/types';
 // Misma clave que App.tsx: YYYY-MM-DD en hora local.
 const formatDateKey = (d: Date) => d.toLocaleDateString('sv-SE');
 import { PHILOSOPHIES, type PathContext } from '../utils/philosophies';
-import { PRO_PRICES, startCheckout, type ProInterval, type ProMethod } from '../lib/pro';
+import { MP_PUBLIC_KEY, PRO_PRICES, startCheckout, subscribeWithCard, type ProInterval, type ProMethod } from '../lib/pro';
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 
@@ -15,10 +15,12 @@ interface Props {
   habits: Habit[];
   logs: Logs;
   userId: string;
+  email: string;
   onError: (message: string) => void;
+  onPaid: () => void;
 }
 
-export function ProView({ isPro, loading, habits, logs, userId, onError }: Props) {
+export function ProView({ isPro, loading, habits, logs, userId, email, onError, onPaid }: Props) {
   if (loading) {
     return (
       <div className="grid place-items-center py-16">
@@ -26,15 +28,18 @@ export function ProView({ isPro, loading, habits, logs, userId, onError }: Props
       </div>
     );
   }
-  return isPro ? <PathView habits={habits} logs={logs} userId={userId} /> : <Paywall onError={onError} />;
+  return isPro ? <PathView habits={habits} logs={logs} userId={userId} /> : <Paywall email={email} onError={onError} onPaid={onPaid} />;
 }
 
-function Paywall({ onError }: { onError: (message: string) => void }) {
+function Paywall({ email, onError, onPaid }: { email: string; onError: (message: string) => void; onPaid: () => void }) {
   const [plan, setPlan] = useState<ProInterval>('year');
   const [busy, setBusy] = useState<ProMethod | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
   const saving = Math.round((1 - PRO_PRICES.year / (PRO_PRICES.month * 12)) * 100);
 
   const pay = async (method: ProMethod) => {
+    // Sin public key (p. ej. un build viejo) se usa el checkout de Mercado Pago, que pide iniciar sesión.
+    if (method === 'card' && MP_PUBLIC_KEY) return setCardOpen(true);
     setBusy(method);
     try {
       await startCheckout(method, plan); // navega a Mercado Pago
@@ -90,9 +95,13 @@ function Paywall({ onError }: { onError: (message: string) => void }) {
           <span className="text-subhead text-label-2"> / {plan === 'year' ? 'año' : 'mes'}</span>
           {plan === 'year' && <span className="block text-footnote text-green">Ahorras {saving} % frente al mensual</span>}
         </p>
-        <Button variant="filled" size="lg" className="w-full" icon={<CreditCard />} loading={busy === 'card'} disabled={!!busy} onClick={() => pay('card')}>
-          Suscribirme con tarjeta
-        </Button>
+        {cardOpen ? (
+          <CardForm key={plan} interval={plan} email={email} onError={onError} onPaid={onPaid} />
+        ) : (
+          <Button variant="filled" size="lg" className="w-full" icon={<CreditCard />} loading={busy === 'card'} disabled={!!busy} onClick={() => pay('card')}>
+            Suscribirme con tarjeta
+          </Button>
+        )}
         <Button size="lg" className="w-full" icon={<Smartphone />} loading={busy === 'yape'} disabled={!!busy} onClick={() => pay('yape')}>
           Pagar con Yape
         </Button>
@@ -102,6 +111,73 @@ function Paywall({ onError }: { onError: (message: string) => void }) {
         </p>
       </section>
     </>
+  );
+}
+
+declare global {
+  interface Window {
+    MercadoPago?: any;
+  }
+}
+
+let sdk: Promise<void> | undefined;
+const loadMercadoPago = () =>
+  (sdk ??= new Promise<void>((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://sdk.mercadopago.com/js/v2';
+    s.onload = () => resolve();
+    s.onerror = () => {
+      sdk = undefined;
+      reject(new Error('No se pudo cargar Mercado Pago. Revisa tu conexión.'));
+    };
+    document.head.appendChild(s);
+  }));
+
+/** Card Payment Brick: la tarjeta se escribe aquí y Mercado Pago la tokeniza; los datos nunca pasan por nuestro servidor. */
+function CardForm({ interval, email, onError, onPaid }: { interval: ProInterval; email: string; onError: (m: string) => void; onPaid: () => void }) {
+  const id = `mp-card-${useId().replace(/:/g, '')}`;
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let controller: { unmount: () => void } | undefined;
+    let gone = false;
+    loadMercadoPago()
+      .then(() =>
+        new window.MercadoPago(MP_PUBLIC_KEY, { locale: 'es-PE' }).bricks().create('cardPayment', id, {
+          initialization: { amount: PRO_PRICES[interval], payer: { email } },
+          customization: {
+            visual: { style: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'default' } },
+            paymentMethods: { maxInstallments: 1 }
+          },
+          callbacks: {
+            onReady: () => setReady(true),
+            // Si la promesa falla, el Brick deja el formulario listo para reintentar.
+            onSubmit: ({ token }: { token: string }) =>
+              subscribeWithCard(interval, token).then(onPaid, (e) => {
+                onError(e instanceof Error ? e.message : 'No se pudo completar el pago.');
+                throw e;
+              }),
+            onError: (e: unknown) => console.error('card brick', e)
+          }
+        })
+      )
+      .then((c: { unmount: () => void }) => (gone ? c.unmount() : (controller = c)))
+      .catch((e) => onError(e instanceof Error ? e.message : 'No se pudo cargar el pago.'));
+    return () => {
+      gone = true;
+      controller?.unmount();
+    };
+  }, [id, interval, email]);
+
+  return (
+    <div>
+      {!ready && (
+        <div className="grid place-items-center py-8">
+          <Spinner aria-label="Cargando pago" />
+        </div>
+      )}
+      <div id={id} />
+    </div>
   );
 }
 

@@ -16,6 +16,8 @@ export interface CheckoutInput {
   item: CheckoutItem;
   userId: string;
   email?: string;
+  /** Token de tarjeta del Card Payment Brick: la suscripción queda autorizada sin salir de la app. */
+  cardToken?: string;
   /** URL base de tu app (ej. https://miapp.com). Se usa para back_urls. */
   origin: string;
   successPath?: string; // default /success
@@ -23,9 +25,11 @@ export interface CheckoutInput {
 }
 
 export interface CheckoutResult {
-  url: string;
+  url?: string; // solo en checkouts que redirigen a Mercado Pago
   id: string;
   method: PaymentMethod;
+  status?: string;
+  nextPaymentDate?: string;
 }
 
 /** Evento normalizado del webhook. Guárdalo en tu base de datos. */

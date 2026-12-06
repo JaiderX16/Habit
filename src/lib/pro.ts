@@ -41,13 +41,27 @@ export function usePro(userId?: string) {
   return { isPro: PRO_FREE_FOR_ALL || isActive(sub), sub, loading: !PRO_FREE_FOR_ALL && loading, refresh };
 }
 
-export async function startCheckout(method: ProMethod, interval: ProInterval) {
+async function invokeCheckout(body: Record<string, string>) {
   if (!supabase) throw new Error('Supabase no está configurado.');
-  const { data, error } = await supabase.functions.invoke('checkout', { body: { method, interval } });
-  if (error || !data?.url) {
-    const body = await error?.context?.json?.().catch(() => null);
-    throw new Error(body?.error || 'No se pudo iniciar el pago.');
+  const { data, error } = await supabase.functions.invoke('checkout', { body });
+  if (error || !data) {
+    const res = await error?.context?.json?.().catch(() => null);
+    throw new Error(res?.error || 'No se pudo iniciar el pago.');
   }
+  return data as { url?: string; status?: string };
+}
+
+export async function startCheckout(method: ProMethod, interval: ProInterval) {
+  const data = await invokeCheckout({ method, interval });
+  if (!data.url) throw new Error('No se pudo iniciar el pago.');
   // En Android, Capacitor abre las URLs externas en el navegador del sistema.
   window.location.assign(data.url);
 }
+
+/** Tarjeta escrita en la app (Card Payment Brick): crea la suscripción ya cobrada, sin iniciar sesión en Mercado Pago. */
+export async function subscribeWithCard(interval: ProInterval, cardToken: string) {
+  const data = await invokeCheckout({ method: 'card', interval, card_token: cardToken });
+  if (data.status !== 'authorized') throw new Error('La tarjeta no fue aprobada.');
+}
+
+export const MP_PUBLIC_KEY = import.meta.env.VITE_MERCADOPAGO_PUBLIC_KEY as string | undefined;

@@ -1627,7 +1627,12 @@ export default function App() {
             habits={habits}
             logs={logs}
             userId={currentUser.id}
+            email={currentUser.email ?? ''}
             onError={(message) => setToast({ type: 'error', message })}
+            onPaid={() => {
+              setToast({ type: 'success', message: '¡Listo! Ya tienes Habits Pro.' });
+              pro.refresh();
+            }}
           />
         )}
 

@@ -14,7 +14,10 @@ function cleanOrigin(origin: string): string {
   return origin.replace('localhost', '127.0.0.1').replace(/\/$/, '');
 }
 
-/** Suscripción recurrente con tarjeta (PreApproval). */
+/**
+ * Suscripción recurrente con tarjeta (PreApproval). Con cardToken se cobra al instante y queda 'authorized';
+ * sin él devuelve un checkout de Mercado Pago que obliga al pagador a iniciar sesión.
+ */
 export async function createCardSubscription(input: CheckoutInput): Promise<CheckoutResult> {
   const { item, userId } = input;
   const origin = cleanOrigin(input.origin);
@@ -31,11 +34,16 @@ export async function createCardSubscription(input: CheckoutInput): Promise<Chec
       },
       back_url: `${origin}${input.successPath ?? '/success'}`,
       payer_email: payerEmail(input.email),
-      status: 'pending',
+      status: input.cardToken ? 'authorized' : 'pending',
+      ...(input.cardToken && { card_token_id: input.cardToken }),
       external_reference: userId,
     },
   });
 
+  if (input.cardToken) {
+    if (!res.id) throw new Error('Mercado Pago no creó la suscripción.');
+    return { id: res.id, method: 'card_subscription', status: res.status, nextPaymentDate: (res as any).next_payment_date };
+  }
   const url = res.init_point || (res as any).sandbox_init_point;
   if (!res.id || !url) throw new Error('Mercado Pago no devolvió el checkout de la suscripción.');
   return { url, id: res.id, method: 'card_subscription' };
