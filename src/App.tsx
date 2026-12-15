@@ -347,6 +347,38 @@ create policy "Usuarios ven su suscripción"
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
+  const LIQUID_GLASS_STORAGE_KEY = 'habits-liquid-glass';
+  const [liquidGlassEnabled, setLiquidGlassEnabled] = useState(() => {
+    try {
+      return localStorage.getItem(LIQUID_GLASS_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.glisseRefraction = liquidGlassEnabled ? 'on' : 'off';
+
+    const reflectedProperties = [
+      '--lg-rim-shine',
+      '--lg-lens-shine',
+      '--lg-field-shine',
+      '--lg-glass-dispersion'
+    ];
+
+    if (liquidGlassEnabled) {
+      reflectedProperties.forEach((property) => root.style.removeProperty(property));
+    } else {
+      reflectedProperties.forEach((property) => root.style.setProperty(property, '0'));
+    }
+
+    try {
+      localStorage.setItem(LIQUID_GLASS_STORAGE_KEY, String(liquidGlassEnabled));
+    } catch {
+      // almacenamiento bloqueado: la preferencia dura solo esta sesión
+    }
+  }, [liquidGlassEnabled]);
 
   // Estado de Autenticación
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -1663,6 +1695,17 @@ export default function App() {
                 </span>
                 <span className="flex-1">Modo oscuro</span>
                 <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} aria-label="Modo oscuro" />
+              </div>
+              <div className="ios-row">
+                <span className="ios-icon">
+                  <Sparkles aria-hidden />
+                </span>
+                <span className="flex-1">Reflejos Liquid</span>
+                <Switch
+                  checked={liquidGlassEnabled}
+                  onCheckedChange={setLiquidGlassEnabled}
+                  aria-label="Reflejos Liquid"
+                />
               </div>
             </Section>
 
