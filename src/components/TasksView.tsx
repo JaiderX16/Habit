@@ -109,7 +109,7 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
           { value: 'pomodoro', label: 'Pomodoro' }
         ]}
         onValueChange={(v) => setTab(v === 'pomodoro' ? 'pomodoro' : 'lista')}
-        className="-mt-2 self-center"
+        className="-mt-2 w-[260px] max-w-full self-center"
       />
 
       {tab === 'lista' ? (
@@ -143,7 +143,7 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
             <Button type="submit" variant="filled" size="lg" style={BUTTON_44} icon={<Plus />} aria-label="Añadir tarea" disabled={!quick.trim()} />
           </form>
 
-          <div className="no-scrollbar -mx-5 -my-3 flex gap-2 overflow-x-auto px-5 py-3 sm:-mx-6 sm:px-6" role="group" aria-label="Filtro">
+          <div className="grid grid-cols-4 gap-2" role="group" aria-label="Filtro">
             {FILTERS.map((f) => {
               const n = countFor(tasks, f.value, today);
               return (
@@ -153,10 +153,10 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
                   variant={filter === f.value ? 'filled' : 'glass'}
                   aria-pressed={filter === f.value}
                   onClick={() => setFilter(f.value)}
-                  className="shrink-0"
+                  className="min-w-0 px-2"
                 >
-                  {f.label}
-                  {n > 0 && <span className="tabular-nums opacity-70">{n}</span>}
+                  <span className="min-w-0 truncate">{f.label}</span>
+                  {n > 0 && <span className="shrink-0 tabular-nums opacity-70">{n}</span>}
                 </Button>
               );
             })}

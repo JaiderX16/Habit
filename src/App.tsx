@@ -1046,8 +1046,8 @@ export default function App() {
     ? 'Pendiente'
     : 'No configurado';
   const habitMeta = (habit: Habit, extra: React.ReactNode) => (
-    <span className="flex items-center gap-1.5 text-footnote text-label-2">
-      <span className="truncate">{habit.category}</span>
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-footnote text-label-2">
+      <span className="max-w-full truncate">{habit.category}</span>
       <span aria-hidden>·</span>
       <span className="flex shrink-0 items-center gap-0.5">
         <Flame className="size-3.5 text-orange" aria-hidden />
@@ -1143,7 +1143,7 @@ export default function App() {
         <SidebarInset>
       <div
         key={view}
-        className="animate-fadeIn mx-auto flex max-w-2xl flex-col gap-8 px-5 sm:px-6"
+        className="animate-fadeIn mx-auto flex max-w-2xl flex-col gap-6 px-5 sm:gap-8 sm:px-6"
         style={{
           paddingTop: 'max(env(safe-area-inset-top), 12px)',
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 120px)'
@@ -1386,11 +1386,11 @@ export default function App() {
               onValueChange={(value) => {
                 if (value === 'week' || value === 'month' || value === 'year') setPeriod(value);
               }}
-              className="-mt-2 self-center"
+              className="-mt-2 w-[260px] max-w-full self-center"
             />
 
             {habits.length > 1 && (
-              <div className="no-scrollbar -mx-5 -my-3 flex gap-2 overflow-x-auto px-5 py-3 sm:-mx-6 sm:px-6">
+              <div className="grid w-full grid-cols-2 gap-2">
                 {[{ id: 'all', title: 'Todos' }, ...habits].map((h) => (
                   <Button
                     key={h.id}
@@ -1398,9 +1398,9 @@ export default function App() {
                     variant={analyticsHabitFilter === h.id ? 'filled' : 'glass'}
                     aria-pressed={analyticsHabitFilter === h.id}
                     onClick={() => setAnalyticsHabitFilter(h.id)}
-                    className="shrink-0"
+                    className="min-w-0 w-full"
                   >
-                    {h.title}
+                    <span className="block max-w-44 truncate">{h.title}</span>
                   </Button>
                 ))}
               </div>
