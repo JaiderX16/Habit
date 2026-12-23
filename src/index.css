@@ -8,6 +8,12 @@
  * Glisse ya trae los colores de acento de iOS: no se sobrescriben.
  */
 :root {
+  /* Escala de espaciado de 4: únicos valores permitidos en la app. */
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
+  --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --margen: var(--s4);
+  --seccion: var(--s6);
+
   --ios-bg: #f2f2f7;
   --ios-card: #ffffff;
   --ios-fill: rgb(120 120 128 / 0.12);
@@ -37,8 +43,14 @@
   --ios-red: #ff453a;
 }
 
+@media (min-width: 600px)  { :root { --margen: var(--s5); } }
+@media (min-width: 1024px) { :root { --margen: var(--s6); --seccion: var(--s7); } }
+
 @theme inline {
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+
+  /* Breakpoints del sistema de diseño: móvil <600, tablet 600–1023, escritorio ≥1024. */
+  --breakpoint-sm: 600px;
 
   --color-bg: var(--ios-bg);
   --color-card: var(--ios-card);
@@ -103,6 +115,16 @@
 }
 
 @layer components {
+  /* Contenedor del sistema de diseño: 1200px máx., márgenes 16/24/32 y safe-area. */
+  .contenedor {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-left: max(var(--margen), env(safe-area-inset-left));
+    padding-right: max(var(--margen), env(safe-area-inset-right));
+  }
+
   /* Lista agrupada con inserción (inset grouped). */
   /* Radio concéntrico: el control de 44px del final (radio 22) queda a 12px del borde → 22 + 12 = 34px. */
   .ios-group {
@@ -111,30 +133,30 @@
     overflow: hidden;
   }
   .ios-section-header {
-    padding: 0 20px 7px;
+    padding: 0 var(--s4) var(--s2);
     font-size: 13px;
     line-height: 18px;
     text-transform: uppercase;
     color: var(--ios-label-2);
   }
   .ios-section-footer {
-    padding: 7px 20px 0;
+    padding: var(--s2) var(--s4) 0;
     font-size: 13px;
     line-height: 18px;
     color: var(--ios-label-2);
   }
 
-  /* Fila: 68px mínimo, 20px a la izquierda y 12px a la derecha (para el control de 44px), separador de borde a borde. */
+  /* Fila: 64px mínimo, 16px a la izquierda y 12px a la derecha (para el control de 44px), separador de borde a borde. */
   .ios-row {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 68px;
-    padding: 11px 12px 11px 20px;
+    gap: var(--s3);
+    min-height: 64px;
+    padding: var(--s3) var(--s3) var(--s3) var(--s4);
     width: 100%;
     text-align: left;
-    font-size: 17px;
+    font-size: 16px;
     line-height: 22px;
   }
   .ios-row + .ios-row::before {
@@ -222,5 +244,19 @@ html::-webkit-scrollbar {
 @media (width < 1024px) {
   .app-shell > .lg-sidebar {
     display: none;
+  }
+}
+
+/* Métricas en columna lateral de escritorio: apiladas en vez de 3 columnas.
+   Sin capa para ganar a las utilidades de divide de Tailwind. */
+@media (min-width: 1024px) {
+  .ios-tiles-side {
+    grid-template-columns: 1fr;
+  }
+  .ios-tiles-side > * {
+    border-inline-end-width: 0;
+  }
+  .ios-tiles-side > * + * {
+    border-block-start: 1px solid var(--ios-separator);
   }
 }

@@ -249,7 +249,7 @@ function CircularProgressRing({ pct, size = 64, strokeWidth = 7 }: { pct: number
 
 function HeatLegend() {
   return (
-    <span className="flex items-center gap-1.5" aria-hidden>
+    <span className="flex items-center gap-2" aria-hidden>
       Menos
       {[0, 30, 60, 100].map((p) => (
         <span key={p} className={`size-3 rounded-[4px] ${heat(p)}`} />
@@ -261,7 +261,7 @@ function HeatLegend() {
 
 function EmptyState({ onCreate }: { onCreate: () => void }) {
   return (
-    <div className="ios-group flex flex-col items-center gap-1 px-6 py-10 text-center">
+    <div className="ios-group flex flex-col items-center gap-1 px-6 py-12 text-center">
       <span className="ios-icon mb-3 !size-14 !rounded-2xl">
         <Target className="!size-7" />
       </span>
@@ -1006,7 +1006,7 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="grid min-h-[100svh] place-items-center">
+      <div className="grid min-h-[100dvh] place-items-center">
         <Spinner size="lg" aria-label="Cargando" />
       </div>
     );
@@ -1046,7 +1046,7 @@ export default function App() {
     ? 'Pendiente'
     : 'No configurado';
   const habitMeta = (habit: Habit, extra: React.ReactNode) => (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-footnote text-label-2">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-label-2">
       <span className="max-w-full truncate">{habit.category}</span>
       <span aria-hidden>·</span>
       <span className="flex shrink-0 items-center gap-0.5">
@@ -1091,7 +1091,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-[100svh] text-label">
+    <div className="min-h-[100dvh] text-label">
       {isSyncing && <Progress aria-label="Sincronizando con Supabase" className="fixed inset-x-0 top-0 z-[1000] h-1" />}
 
       {/* PC: barra lateral de glisse; móvil y tablet siguen con la TabBar (app-shell la oculta < 1024px).
@@ -1143,15 +1143,16 @@ export default function App() {
         <SidebarInset>
       <div
         key={view}
-        className="animate-fadeIn mx-auto flex max-w-2xl flex-col gap-6 px-5 sm:gap-8 sm:px-6"
+        className="contenedor animate-fadeIn flex flex-col"
         style={{
+          gap: 'var(--seccion)',
           paddingTop: 'max(env(safe-area-inset-top), 12px)',
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 120px)'
         }}
       >
         <header className="flex items-end justify-between gap-3 px-1 pt-3 lg:pt-1">
           <div className="min-w-0">
-            <h1 className="text-large-title">{VIEW_TITLES[view]}</h1>
+            <h1 className="text-[24px] leading-8 font-bold lg:text-[32px] lg:leading-10">{VIEW_TITLES[view]}</h1>
           </div>
           <div className="flex shrink-0 gap-2 pb-0.5">
             {(view === 'hoy' || view === 'habitos') && (
@@ -1170,9 +1171,10 @@ export default function App() {
         </header>
 
         {view === 'hoy' && (
-          <>
+          <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-6 lg:gap-y-12">
+            <div className="flex min-w-0 flex-col gap-8 lg:gap-12">
             <div className="ios-group">
-              <div className="flex items-center gap-4 p-4">
+              <div className="flex items-center gap-4 p-4 lg:p-6">
                 <CircularProgressRing pct={selectedDayInfo.pct} />
                 <div className="min-w-0 flex-1">
                   <p className="text-title-2 tabular-nums">
@@ -1189,7 +1191,7 @@ export default function App() {
                 )}
               </div>
               <div className="mx-4 h-px scale-y-50 bg-separator" />
-              <div className="grid grid-cols-7 px-2 py-2.5">
+              <div className="grid grid-cols-7 px-2 py-3">
                 {last7Days.map((d) => {
                   const isSelected = d.key === selectedDateKey;
                   const stat = getDayCompletion(d.key, 'all');
@@ -1297,9 +1299,12 @@ export default function App() {
                 </div>
               </section>
             )}
+            </div>
 
+            <div className="flex min-w-0 flex-col gap-8 lg:sticky lg:top-6 lg:gap-12">
             <Section title="Resumen" footer="La racha cuenta los días con al menos el 80 % de los hábitos completados.">
               <Tiles
+                className="ios-tiles-side"
                 items={[
                   {
                     label: 'Semana',
@@ -1316,11 +1321,13 @@ export default function App() {
                 ]}
               />
             </Section>
-          </>
+            </div>
+          </div>
         )}
 
-        {view === 'habitos' &&
-          (habits.length === 0 ? (
+        {view === 'habitos' && (
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 lg:max-w-3xl lg:gap-12">
+          {habits.length === 0 ? (
             <EmptyState onCreate={openNewHabit} />
           ) : (
             <Section
@@ -1371,7 +1378,9 @@ export default function App() {
                 })}
               </ul>
             </Section>
-          ))}
+          )}
+          </div>
+        )}
 
         {view === 'progreso' && (
           <>
@@ -1390,7 +1399,7 @@ export default function App() {
             />
 
             {habits.length > 1 && (
-              <div className="grid w-full grid-cols-2 gap-2">
+              <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {[{ id: 'all', title: 'Todos' }, ...habits].map((h) => (
                   <Button
                     key={h.id}
@@ -1406,6 +1415,8 @@ export default function App() {
               </div>
             )}
 
+            <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-6 lg:gap-y-12">
+              <div className="order-1 flex min-w-0 flex-col gap-8 lg:order-2 lg:sticky lg:top-6 lg:gap-12">
             <Section title="Análisis">
               <div className="ios-row flex-col !items-start !gap-1">
                 <span className="flex w-full items-center justify-between gap-3">
@@ -1434,7 +1445,9 @@ export default function App() {
                   </div>
                 ))}
             </Section>
+              </div>
 
+              <div className="order-2 flex min-w-0 flex-col gap-8 lg:order-1 lg:gap-12">
             {period === 'week' && (
               <>
                 <Section title="Evolución diaria" footer="Toca un día para verlo en Hoy.">
@@ -1521,7 +1534,7 @@ export default function App() {
                   title="Últimos 30 días"
                   footer={<HeatLegend />}
                 >
-                  <div className="grid grid-cols-6 gap-1.5 p-3 sm:grid-cols-10">
+                  <div className="grid grid-cols-6 gap-2 p-3 sm:grid-cols-10">
                     {analytics.month.dailySeries.map((day, i) => {
                       const isSelected = day.key === selectedDateKey;
                       return (
@@ -1622,9 +1635,9 @@ export default function App() {
                 </Section>
 
                 <Section title="Mes a mes">
-                  <div className="grid h-44 grid-cols-12 items-end gap-1.5 px-4 pb-3 pt-4">
+                  <div className="grid h-44 grid-cols-12 items-end gap-2 px-4 pb-3 pt-4">
                     {analytics.year.monthlyBars.map((m) => (
-                      <div key={m.key} className="flex h-full flex-col items-center justify-end gap-1.5">
+                      <div key={m.key} className="flex h-full flex-col items-center justify-end gap-2">
                         <span className="text-caption-2 tabular-nums text-label-2">{m.pct}</span>
                         <div className="flex h-24 w-full max-w-4 items-end overflow-hidden rounded-full bg-fill">
                           <div style={{ height: `${Math.max(m.pct, 4)}%` }} className="w-full rounded-full bg-accent transition-[height] duration-500" />
@@ -1646,19 +1659,24 @@ export default function App() {
                 </div>
               </>
             )}
+              </div>
+            </div>
           </>
         )}
 
         {view === 'tareas' && (
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 lg:max-w-3xl lg:gap-12">
           <TasksView
             tasks={tasks}
             setTasks={setTasks}
             pomodoro={pomodoro}
             onToast={(message) => setToast({ type: 'success', message })}
           />
+          </div>
         )}
 
         {view === 'filosofia' && (
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 lg:max-w-3xl lg:gap-12">
           <ProView
             isPro={pro.isPro}
             loading={pro.loading}
@@ -1672,10 +1690,11 @@ export default function App() {
               pro.refresh();
             }}
           />
+          </div>
         )}
 
         {view === 'ajustes' && (
-          <>
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 lg:max-w-3xl lg:gap-12">
             <Section title="Cuenta">
               {accountRow}
               <button type="button" onClick={() => setView('filosofia')} className="ios-row">
@@ -1734,7 +1753,7 @@ export default function App() {
             </Section>
 
             {signOutGroup}
-          </>
+          </div>
         )}
       </div>
         </SidebarInset>
@@ -1743,7 +1762,7 @@ export default function App() {
       <nav
         aria-label="Navegación principal"
         className="fixed left-1/2 z-[900] -translate-x-1/2 lg:hidden"
-        style={{ bottom: '22px' }}
+        style={{ bottom: 'max(var(--s5), calc(env(safe-area-inset-bottom) + var(--s2)))' }}
       >
         <TabBar aria-label="Secciones" value={view} items={navItems} onValueChange={selectView} />
       </nav>

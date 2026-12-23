@@ -125,7 +125,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
 
   return (
     <main
-      className="relative isolate flex min-h-[100svh] flex-col items-center px-5 text-label md:justify-center md:px-6 md:py-16"
+      className="relative isolate flex min-h-[100dvh] flex-col items-center px-4 text-label sm:px-6 md:justify-center md:py-16"
       style={{
         paddingTop: 'max(env(safe-area-inset-top), 16px)',
         paddingBottom: 'max(env(safe-area-inset-bottom), 24px)'

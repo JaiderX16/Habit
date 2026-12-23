@@ -14,11 +14,11 @@ export function Section({ title, footer, children, className = '' }: { title?: R
 }
 
 // Métricas en columnas, como los resúmenes de Salud/Fitness.
-export function Tiles({ items }: { items: { label: string; value: React.ReactNode; note: React.ReactNode; noteClass?: string }[] }) {
+export function Tiles({ items, className = '' }: { items: { label: string; value: React.ReactNode; note: React.ReactNode; noteClass?: string }[]; className?: string }) {
   return (
-    <div className="grid grid-cols-3 divide-x divide-separator">
+    <div className={`grid grid-cols-3 divide-x divide-separator ${className}`}>
       {items.map(({ label, value, note, noteClass = 'text-label-2' }) => (
-        <div key={label} className="flex min-w-0 flex-col gap-0.5 px-4 py-3.5">
+        <div key={label} className="flex min-w-0 flex-col gap-0.5 px-4 py-4">
           <span className="truncate text-footnote text-label-2">{label}</span>
           <span className="text-title-2 tabular-nums">{value}</span>
           <span className={`truncate text-caption ${noteClass}`}>{note}</span>

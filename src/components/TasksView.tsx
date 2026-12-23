@@ -163,7 +163,7 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
           </div>
 
           {groups.length === 0 ? (
-            <div className="ios-group flex flex-col items-center gap-1 px-6 py-10 text-center">
+            <div className="ios-group flex flex-col items-center gap-1 px-6 py-12 text-center">
               <span className="ios-icon mb-3 !size-14 !rounded-2xl">
                 {filter === 'hechas' ? <CheckCheck className="!size-7" /> : <ListTodo className="!size-7" />}
               </span>

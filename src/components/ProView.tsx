@@ -798,7 +798,7 @@ function PathView({ ctx, userId }: { ctx: PathContext; userId: string }) {
           </div>
         ) : (
           <>
-            <div className="flex flex-col gap-2 px-4 py-3.5">
+            <div className="flex flex-col gap-2 px-4 py-4">
               <div className="flex items-baseline justify-between">
                 <span className="text-headline">
                   {finished ? '¡Programa completado!' : `Día ${Math.min(dayIndex + 1, active.program.length)} de ${active.program.length}`}
