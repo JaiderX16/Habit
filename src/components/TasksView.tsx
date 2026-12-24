@@ -109,7 +109,8 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
           { value: 'pomodoro', label: 'Pomodoro' }
         ]}
         onValueChange={(v) => setTab(v === 'pomodoro' ? 'pomodoro' : 'lista')}
-        className="-mt-2 w-[260px] max-w-full self-center"
+        className="-mt-2 max-w-full self-center"
+        style={{ '--lg-tab-width': '112px' } as React.CSSProperties}
       />
 
       {tab === 'lista' ? (
@@ -510,7 +511,7 @@ function PomodoroPanel({ pomodoro: p, tasks, focusedTask }: { pomodoro: Pomodoro
 
   return (
     <>
-      <div className="ios-group flex flex-col items-center gap-6 px-5 pb-6 pt-5">
+      <div className="flex flex-col items-center gap-6 py-2">
         <SegmentedControl
           aria-label="Modo"
           value={p.mode}
