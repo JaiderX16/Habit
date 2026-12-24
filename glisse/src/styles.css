@@ -3806,12 +3806,19 @@ button.lg-sheet-handle:focus-visible {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: inherit;
   background: none;
   color: inherit;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+.lg-stepper button:first-child {
+  border-radius: calc(var(--lg-control-size, 32px) / 2) 0 0 calc(var(--lg-control-size, 32px) / 2);
+}
+
+.lg-stepper button:last-of-type {
+  border-radius: 0 calc(var(--lg-control-size, 32px) / 2) calc(var(--lg-control-size, 32px) / 2) 0;
 }
 
 /* A hairline between the two, as iOS draws it. */
