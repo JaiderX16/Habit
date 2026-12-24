@@ -205,6 +205,18 @@ html::-webkit-scrollbar {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+.year-heatmap {
+  grid-template-columns: auto repeat(var(--year-weeks), 10px);
+  gap: 2px;
+}
+
+@media (min-width: 600px) {
+  .year-heatmap {
+    grid-template-columns: auto repeat(var(--year-weeks), 11px);
+    gap: 3px;
+  }
+}
+
 /* Login: manchas de color difuminadas que se mueven lento; el vidrio de glisse las refracta. */
 .auth-aurora {
   position: absolute;

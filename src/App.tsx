@@ -1640,8 +1640,8 @@ export default function App() {
                   <div dir="rtl" className="no-scrollbar overflow-x-auto pb-1 pr-4 pt-3">
                     <div
                       dir="ltr"
-                      className="grid w-max min-w-full gap-[3px]"
-                      style={{ gridTemplateColumns: `auto repeat(${yearWeeks.length}, minmax(11px, 1fr))` }}
+                      className="year-heatmap grid w-max"
+                      style={{ '--year-weeks': yearWeeks.length } as React.CSSProperties}
                     >
                       {yearWeeks.map((week, w) =>
                         week.label ? (
