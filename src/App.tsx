@@ -1816,7 +1816,7 @@ export default function App() {
       <nav
         aria-label="Navegación principal"
         className="fixed left-1/2 z-[900] -translate-x-1/2 lg:hidden"
-        style={{ bottom: 'max(var(--s5), calc(env(safe-area-inset-bottom) + var(--s2)))' }}
+        style={{ bottom: '22px' }}
       >
         <TabBar aria-label="Secciones" value={view} items={navItems} onValueChange={selectView} />
       </nav>
