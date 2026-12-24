@@ -148,9 +148,7 @@ function attach(
   const measure = () => {
     const style = getComputedStyle(bar);
     padding = parseFloat(style.paddingLeft) || 0;
-    // A tab's own width, not the bar's share: a bar stretched by its parent
-    // (a grid, width: 100%) keeps its tabs at --lg-tab-width.
-    slot = tabs[0]?.offsetWidth || (bar.clientWidth - padding - (parseFloat(style.paddingRight) || 0)) / tabs.length;
+    slot = (bar.clientWidth - padding - (parseFloat(style.paddingRight) || 0)) / tabs.length;
     inset = parseFloat(style.getPropertyValue("--lg-thumb-inset")) || 0;
     width = slot - 2 * inset;
     height = lens.offsetHeight;

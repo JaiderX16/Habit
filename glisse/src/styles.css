@@ -92,7 +92,7 @@
   --lg-drop: transparent;
   --lg-selection: rgb(255 255 255 / 0.145);
   --lg-tab-selection: transparent;
-  --lg-tab-well: rgb(255 255 255 / 0.14);
+  --lg-tab-well: rgb(0 0 0 / 0.25);
   --lg-tab-vivid: #fff 18%;
   --lg-lens: rgb(255 255 255 / 0.055);
   --lg-lens-drop: transparent;
@@ -146,7 +146,7 @@
     --lg-drop: transparent;
     --lg-selection: rgb(255 255 255 / 0.145);
     --lg-tab-selection: transparent;
-    --lg-tab-well: rgb(255 255 255 / 0.14);
+    --lg-tab-well: rgb(0 0 0 / 0.25);
     --lg-tab-vivid: #fff 18%;
     --lg-lens: rgb(255 255 255 / 0.055);
     --lg-lens-drop: transparent;
@@ -760,9 +760,10 @@
   transition: opacity 140ms ease;
 }
 
-/* A tab bar's selection: a light grey pill on a dark bar (white at 14%), as
-   messaging apps draw it, and darker than the bar on a light one (253 over
-   white holds a 234). On a light bar it is the grey over the label (--lg-tab-selection);
+/* A tab bar's selection is iOS's: darker than the bar in either theme (a dark
+   bar's 60 over a 30 page holds a 34 selection, a light one's 253 over white
+   a 234), which keeps the selected tab's colour legible over a bright
+   picture. On a light bar it is the grey over the label (--lg-tab-selection);
    on a dark one a well under it (--lg-tab-well), on the tint, so the label
    keeps its colour, and it gives way to the lens as that lifts. The colour is
    iOS's too: lighter than --lg-fill on a dark bar, darker on a light one
