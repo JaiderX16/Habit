@@ -65,6 +65,8 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
   const [tab, setTab] = useState<'lista' | 'pomodoro'>('lista');
   const [filter, setFilter] = useState<TaskFilter>('hoy');
   const filterRowRef = useRef<HTMLDivElement>(null);
+  const filterDragRef = useRef<{ pointerId: number; x: number; scrollLeft: number; moved: boolean } | null>(null);
+  const filterSuppressClickRef = useRef(false);
   const [quick, setQuick] = useState('');
   const [editing, setEditing] = useState<Task | null>(null);
   const [deleteCandidate, setDeleteCandidate] = useState<Task | null>(null);
@@ -152,9 +154,49 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
 
           <div
             ref={filterRowRef}
-            className="no-scrollbar flex w-full justify-center-safe gap-2 overflow-x-auto overflow-y-visible px-1 py-2 -mx-1 -my-2"
+            className="no-scrollbar flex w-full justify-center-safe gap-2 overflow-x-auto overflow-y-visible px-1 py-2 -mx-1 -my-2 cursor-grab select-none active:cursor-grabbing"
             role="group"
             aria-label="Filtro"
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0) return;
+              filterDragRef.current = {
+                pointerId: event.pointerId,
+                x: event.clientX,
+                scrollLeft: event.currentTarget.scrollLeft,
+                moved: false
+              };
+              event.currentTarget.setPointerCapture(event.pointerId);
+              filterSuppressClickRef.current = false;
+            }}
+            onPointerMove={(event) => {
+              const drag = filterDragRef.current;
+              if (!drag || drag.pointerId !== event.pointerId) return;
+              const distance = event.clientX - drag.x;
+              if (Math.abs(distance) > 5) drag.moved = true;
+              if (drag.moved) {
+                event.currentTarget.scrollLeft = drag.scrollLeft - distance;
+                filterSuppressClickRef.current = true;
+              }
+            }}
+            onPointerUp={(event) => {
+              const drag = filterDragRef.current;
+              if (!drag || drag.pointerId !== event.pointerId) return;
+              filterDragRef.current = null;
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId);
+              }
+              if (!drag.moved) filterSuppressClickRef.current = false;
+            }}
+            onPointerCancel={() => {
+              filterDragRef.current = null;
+              filterSuppressClickRef.current = false;
+            }}
+            onClickCapture={(event) => {
+              if (!filterSuppressClickRef.current) return;
+              event.preventDefault();
+              event.stopPropagation();
+              filterSuppressClickRef.current = false;
+            }}
           >
             {FILTERS.map((f) => {
               const n = countFor(tasks, f.value, today);

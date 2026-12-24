@@ -436,6 +436,8 @@ export default function App() {
   }, [view]);
   const [analyticsHabitFilter, setAnalyticsHabitFilter] = useState('all');
   const analyticsHabitFilterRef = useRef<HTMLDivElement>(null);
+  const analyticsHabitDragRef = useRef<{ pointerId: number; x: number; scrollLeft: number; moved: boolean } | null>(null);
+  const analyticsHabitSuppressClickRef = useRef(false);
 
   useEffect(() => {
     if (view !== 'progreso') return;
@@ -1408,9 +1410,49 @@ export default function App() {
             {habits.length > 1 && (
               <div
                 ref={analyticsHabitFilterRef}
-                className="no-scrollbar flex w-full gap-2 overflow-x-auto overflow-y-visible px-1 py-2 -mx-1 -my-2"
+                className="no-scrollbar flex w-full gap-2 overflow-x-auto overflow-y-visible px-1 py-2 -mx-1 -my-2 cursor-grab select-none active:cursor-grabbing"
                 role="group"
                 aria-label="Filtrar por hábito"
+                onPointerDown={(event) => {
+                  if (!event.isPrimary || event.button !== 0) return;
+                  analyticsHabitDragRef.current = {
+                    pointerId: event.pointerId,
+                    x: event.clientX,
+                    scrollLeft: event.currentTarget.scrollLeft,
+                    moved: false
+                  };
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  analyticsHabitSuppressClickRef.current = false;
+                }}
+                onPointerMove={(event) => {
+                  const drag = analyticsHabitDragRef.current;
+                  if (!drag || drag.pointerId !== event.pointerId) return;
+                  const distance = event.clientX - drag.x;
+                  if (Math.abs(distance) > 5) drag.moved = true;
+                  if (drag.moved) {
+                    event.currentTarget.scrollLeft = drag.scrollLeft - distance;
+                    analyticsHabitSuppressClickRef.current = true;
+                  }
+                }}
+                onPointerUp={(event) => {
+                  const drag = analyticsHabitDragRef.current;
+                  if (!drag || drag.pointerId !== event.pointerId) return;
+                  analyticsHabitDragRef.current = null;
+                  if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                    event.currentTarget.releasePointerCapture(event.pointerId);
+                  }
+                  if (!drag.moved) analyticsHabitSuppressClickRef.current = false;
+                }}
+                onPointerCancel={() => {
+                  analyticsHabitDragRef.current = null;
+                  analyticsHabitSuppressClickRef.current = false;
+                }}
+                onClickCapture={(event) => {
+                  if (!analyticsHabitSuppressClickRef.current) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  analyticsHabitSuppressClickRef.current = false;
+                }}
               >
                 {[{ id: 'all', title: 'Todos' }, ...habits].map((h) => (
                   <Button
