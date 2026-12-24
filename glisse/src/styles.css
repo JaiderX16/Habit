@@ -97,7 +97,7 @@
   --lg-lens: rgb(255 255 255 / 0.055);
   --lg-lens-drop: transparent;
   --lg-segment-track: transparent;
-  --lg-segment-thumb: rgb(235 235 245 / 0.3);
+  --lg-segment-thumb: rgb(70 70 73);
   --lg-segment-label: rgb(255 255 255);
   --lg-segment-lens: transparent;
   --lg-surface: rgb(28 28 31 / 0.86);
@@ -151,7 +151,7 @@
     --lg-lens: rgb(255 255 255 / 0.055);
     --lg-lens-drop: transparent;
     --lg-segment-track: transparent;
-    --lg-segment-thumb: rgb(235 235 245 / 0.3);
+    --lg-segment-thumb: rgb(70 70 73);
     --lg-segment-label: rgb(255 255 255);
     --lg-segment-lens: transparent;
     --lg-surface: rgb(28 28 31 / 0.86);
@@ -881,6 +881,9 @@
   --lg-lens-grow-x: 24px;
   --lg-lens-grow-y: 16px;
   --lg-tab-selected: var(--lg-segment-label);
+  /* Match the dock's relaxed glide; it needs a slightly slower response
+     than the tab bar because each segment can cover fewer but wider slots. */
+  --lg-tab-speed: 0.82;
   position: relative;
   display: inline-flex;
   border-radius: calc(var(--lg-tab-height) / 2);
@@ -919,7 +922,7 @@
 }
 
 .lg-segmented[data-lifted] .lg-segmented-thumb {
-  opacity: 0;
+  opacity: 1;
   transition-duration: 100ms;
 }
 
