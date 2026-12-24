@@ -152,7 +152,7 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
 
           <div
             ref={filterRowRef}
-            className="no-scrollbar flex w-full gap-2 overflow-x-auto overflow-y-visible px-1 py-2 -mx-1 -my-2"
+            className="no-scrollbar flex w-full justify-center-safe gap-2 overflow-x-auto overflow-y-visible px-1 py-2 -mx-1 -my-2"
             role="group"
             aria-label="Filtro"
           >
