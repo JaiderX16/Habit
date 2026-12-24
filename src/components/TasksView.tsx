@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   CheckCheck,
@@ -64,6 +64,7 @@ interface Props {
 export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
   const [tab, setTab] = useState<'lista' | 'pomodoro'>('lista');
   const [filter, setFilter] = useState<TaskFilter>('hoy');
+  const filterRowRef = useRef<HTMLDivElement>(null);
   const [quick, setQuick] = useState('');
   const [editing, setEditing] = useState<Task | null>(null);
   const [deleteCandidate, setDeleteCandidate] = useState<Task | null>(null);
@@ -98,6 +99,11 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
   };
 
   const focusedTask = tasks.find((t) => t.id === pomodoro.taskId) ?? null;
+
+  useEffect(() => {
+    const active = filterRowRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    active?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }, [filter]);
 
   return (
     <>
@@ -144,7 +150,12 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
             <Button type="submit" variant="filled" size="lg" style={BUTTON_44} icon={<Plus />} aria-label="Añadir tarea" disabled={!quick.trim()} />
           </form>
 
-          <div className="grid grid-cols-4 gap-2" role="group" aria-label="Filtro">
+          <div
+            ref={filterRowRef}
+            className="no-scrollbar flex w-full gap-2 overflow-x-auto overflow-y-visible px-1 py-2 -mx-1 -my-2"
+            role="group"
+            aria-label="Filtro"
+          >
             {FILTERS.map((f) => {
               const n = countFor(tasks, f.value, today);
               return (
@@ -154,9 +165,9 @@ export function TasksView({ tasks, setTasks, pomodoro, onToast }: Props) {
                   variant={filter === f.value ? 'filled' : 'glass'}
                   aria-pressed={filter === f.value}
                   onClick={() => setFilter(f.value)}
-                  className="min-w-0 px-2"
+                  className="shrink-0 px-4"
                 >
-                  <span className="min-w-0 truncate">{f.label}</span>
+                  <span>{f.label}</span>
                   {n > 0 && <span className="shrink-0 tabular-nums opacity-70">{n}</span>}
                 </Button>
               );

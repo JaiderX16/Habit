@@ -435,6 +435,13 @@ export default function App() {
     }
   }, [view]);
   const [analyticsHabitFilter, setAnalyticsHabitFilter] = useState('all');
+  const analyticsHabitFilterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (view !== 'progreso') return;
+    const active = analyticsHabitFilterRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    active?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }, [analyticsHabitFilter, view]);
 
   const [showNewHabitSheet, setShowNewHabitSheet] = useState(false);
   const [showSupabaseModal, setShowSupabaseModal] = useState(false);
@@ -1399,7 +1406,12 @@ export default function App() {
             />
 
             {habits.length > 1 && (
-              <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <div
+                ref={analyticsHabitFilterRef}
+                className="no-scrollbar flex w-full gap-2 overflow-x-auto overflow-y-visible px-1 py-2 -mx-1 -my-2"
+                role="group"
+                aria-label="Filtrar por hábito"
+              >
                 {[{ id: 'all', title: 'Todos' }, ...habits].map((h) => (
                   <Button
                     key={h.id}
@@ -1407,7 +1419,7 @@ export default function App() {
                     variant={analyticsHabitFilter === h.id ? 'filled' : 'glass'}
                     aria-pressed={analyticsHabitFilter === h.id}
                     onClick={() => setAnalyticsHabitFilter(h.id)}
-                    className="min-w-0 w-full"
+                    className="shrink-0 px-5"
                   >
                     <span className="block max-w-44 truncate">{h.title}</span>
                   </Button>
